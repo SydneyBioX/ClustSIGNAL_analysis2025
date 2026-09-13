@@ -196,7 +196,7 @@ saveRDS(res, "./data_outputs/Keren_2018/res_cSIGNAL.Rds")
 #### PASTE alignment + ClustSIGNAL analysis of mouse embryo samples ####
 
 # PASTE applied using the script in benchmarking_PASTE.py
-# Aligned coordinates = "./data_outputs/benchmarkOut/Aligned_coords_ME.csv"
+# Aligned coordinates saved as "./data_outputs/benchmarkOut/Aligned_coords_ME.csv"
 
 
 ## loading aligned coordinates
@@ -229,10 +229,10 @@ saveRDS(cSIGNAL_me$spe_final,
 #### PASTE alignment + GraphST analysis of mouse embryo samples
 
 # PASTE applied to each dataset using the script in benchmarking_PASTE.py
-# Anndata object with aligned coordinates = "./data_outputs/annDataFiles/mouse_embryo/Embryo_aligned_merged.h5ad"
+# Anndata object with aligned coordinates saved as "./data_outputs/annDataFiles/mouse_embryo/Embryo_aligned_merged.h5ad"
 
 # GraphST run using the script in benchmarking_GraphST.py
-# Cluster labels = "./data_outputs/benchmarkOut/paste_graphst_me.csv"
+# Cluster labels saved as "./data_outputs/benchmarkOut/paste_graphst_me.csv"
 ```
 
 ```{r}

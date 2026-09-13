@@ -38,14 +38,13 @@ colors <- setNames(c("#635547", "#8EC792", "#9e6762", "#FACB12", "#3F84AA",
                      "#B51D8D", "#532C8A", "#8870ad", "#cc7818", "#FBBE92", 
                      "#EF4E22", "#f9decf", "#c9a997", "#C9EBFB", "#f79083", 
                      "#F397C0", "#DABE99", "#c19f70", "#354E23", "#C3C388",
-                     "#A10037", 
-                     "#1B9E77", "#D95F02", "#7570B3", "#E7298A", "#66A61E", 
-                     "#E6AB02", "#A6761D", "#666666", "#17BECF", "#BCBD22",  
-                     "#9467BD", "#8C564B", "#7F7F7F", "#AEC7E8", "#FF1493", 
-                     "#00A6D6", "#7FC97F", "#BEAED4", "#FD8D3C", "#B15928", 
-                     "#E41A1C", "#377EB8", "#4DAF4A", "#984EA3", "#FF7F00", 
-                     "#A6CEE3", "#B2DF8A", "#FB9A99", "#F781BF", "#6A3D9A", 
-                     "grey95", "white"), 
+                     "#A10037", "#1B9E77", "#D95F02", "#7570B3", "#E7298A", 
+                     "#66A61E", "#E6AB02", "#A6761D", "#666666", "#17BECF", 
+                     "#BCBD22", "#9467BD", "#8C564B", "#7F7F7F", "#AEC7E8", 
+                     "#FF1493", "#00A6D6", "#7FC97F", "#BEAED4", "#FD8D3C", 
+                     "#B15928", "#E41A1C", "#377EB8", "#4DAF4A", "#984EA3", 
+                     "#FF7F00", "#A6CEE3", "#B2DF8A", "#FB9A99", "#F781BF", 
+                     "#6A3D9A", "grey95", "white"), 
                    c(1:30, 0, 31:60, "Unlabelled", NA))
 
 methodColors <- setNames(c("#0F4A9C", "#3dd3b9", "#ff891c", "#E1C239", 
@@ -84,7 +83,7 @@ clustDF_melt <-
          dataset_comb = paste(Sample, Dataset, sep = "_")) %>%
   arrange(Dataset)
 
-datset_samples <- c("embryo2_ME", "7.-0.29_MH", "Lung6_LC", 
+dataset_samples <- c("embryo2_ME", "7.-0.29_MH", "Lung6_LC", 
                     "Xenium_FFPE_Human_Breast_Cancer_Rep2_outs_BR",
                     "sample01_OC", "sample01_COAD")
 
@@ -92,17 +91,11 @@ datset_samples <- c("embryo2_ME", "7.-0.29_MH", "Lung6_LC",
 metrics <- readRDS("./data_outputs/benchmarkOut/clustering_metrics_update.Rds") %>%
   mutate(dataset_comb = paste(Sample, Dataset, sep = "_"))
 
-# # sub-setting metrics data from selected samples
-# sub_metrics <- metrics[metrics$Sample %in% samples, c(1:6)]
-# colnames(sub_metrics) <- c("Dataset", "Sample", "BASS", "BANKSY", "SpatialPCA",
-#                            "ClustSIGNAL")
-# sub_metrics <- reshape2::melt(sub_metrics)
-
 # setting points sizes for each dataset
-sampSize <- setNames(c(2.5, 3.5, 2, 1.5, 1, 1), datset_samples)
+sampSize <- setNames(c(2.5, 3.5, 2, 1.5, 1, 1), dataset_samples)
 
 spatialPlots_list <- setNames(
-  lapply(datset_samples, function(x) {
+  lapply(dataset_samples, function(x) {
     subDF_annot <- clustDF_melt[clustDF_melt$dataset_comb == x & 
                                   clustDF_melt$variable == "Celltype", ]
     plt_annot <- subDF_annot %>%
@@ -150,7 +143,7 @@ spatialPlots_list <- setNames(
     plt <- plt_annot + plt_clust + plot_layout(axes = "collect", 
                                                widths = c(1, 7))
     return(plt)
-  }), datset_samples)
+  }), dataset_samples)
 
 # combining the spatial plots
 sp_plots_comb <- wrap_plots(spatialPlots_list, nrow = 6) + 
