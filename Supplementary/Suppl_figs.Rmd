@@ -21,6 +21,8 @@ library(reshape2)
 library(Matrix)
 library(tidyverse)
 
+library(aricode)
+
 library(scater)
 library(ggplot2)
 library(patchwork)
@@ -60,7 +62,7 @@ sparsity_plot <-
   geom_col(position = "dodge") +
   labs(x = "", y = "Non-zero expression (%)") +
   scale_fill_manual(values = c("Measured expression" = "#3d405b",
-                                "Smoothed expression" = "#e07a5f")) +
+                               "Smoothed expression" = "#e07a5f")) +
   theme_classic() +
   theme(strip.background = element_blank(),
         strip.text = element_text(size = 14),
@@ -632,7 +634,7 @@ me_sPCA <- ggplot(clustDF_me, aes(x = x, y = -y, color = SpatialPCA)) +
   facet_wrap(~Sample, scales = "free",
              labeller = 
                labeller(Sample = ari_label(metrics[metrics$Dataset == "ME", ],
-                                                    "SpatialPCA_ari"))) +
+                                           "SpatialPCA_ari"))) +
   scale_color_manual(values = colors) +
   guides(colour = guide_legend(override.aes = list(size = 5))) +
   labs(color = "SpatialPCA") +
@@ -919,11 +921,78 @@ me_graphst <- ggplot(clustDF_me, aes(x = x, y = -y, color = GraphST)) +
 
 
 
-# Suppl Figs. 35
+# Suppl Figs. 35 - WIP
 
 ```{r}
 # Multi-sample analysis with and without Harmony or spatial alignment
 
+# ClustSIGNAL applied to embryo samples without spatial alignment
+spe_me <- readRDS("./data_outputs/benchmarkOut/spe_me_cSIGNAL.Rds")
+# ClustSIGNAL applied to embryo samples with PASTE spatial alignment
+spe_me_aligned <- 
+  readRDS("./data_outputs/benchmarkOut/spe_me_PASTE_cSIGNAL.Rds")
+
+# GraphST applied to embryo samples without spatial alignment
+me_graphst <- read.csv("./data_outputs/benchmarkOut/graphst_me.csv")
+# GraphST applied to embryo samples with PASTE spatial alignment
+me_graphst_aligned <- read.csv("./data_outputs/benchmarkOut/paste_graphst_me.csv")
+
+# ClustSIGNAL applied to lung cancer samples without batch correction
+spe_lc <- readRDS("./data_outputs/benchmarkOut/spe_lc_cSIGNAL.Rds")
+# ClustSIGNAL applied to lung cancer samples with Harmony batch correction
+spe_lc_batch <- readRDS("./data_outputs/benchmarkOut/spe_lc_cSIGNAL_batch.Rds")
+
+labels_df_me <- data.frame(cells = spe_me$uniqueID,
+                           samples = spe_me$embryo,
+                           x = spatialCoords(spe_me)[, 1],
+                           y = spatialCoords(spe_me)[, 2],
+                           Annotation = spe_me$celltype_mapped_refined,
+                           ClustSIGNAL = spe_me$ClustSIGNAL,
+                           paste_ClustSIGNAL = spe_me_aligned$ClustSIGNAL,
+                           GraphST = 
+                             me_graphst$louvain[match(spe_me$uniqueID,
+                                                      me_graphst$barcode)],
+                           paste_GraphST =
+                             me_graphst_aligned$louvain[match(spe_me$uniqueID,
+                                                          me_graphst_aligned$cell_id)])
+
+labels_df_lc <- data.frame(cells = spe_lc$cell_ID,
+                           samples = spe_lc$Run_Tissue_name,
+                           x = spatialCoords(spe_lc)[, 1],
+                           y = spatialCoords(spe_lc)[, 2],
+                           Annotation = spe_lc$cell_type,
+                           ClustSIGNAL = spe_lc$ClustSIGNAL,
+                           harmony_ClustSIGNAL = spe_lc_batch$ClustSIGNAL)
+                           
+ari_df_me <- labels_df_me %>%
+  group_by(samples) %>%
+  summarise(ClustSIGNAL_ME = ARI(Annotation, ClustSIGNAL),
+            paste_ClustSIGNAL_ME = ARI(Annotation, paste_ClustSIGNAL),
+            GraphST_ME = ARI(Annotation, factor(GraphST)),
+            paste_GraphST_ME = ARI(Annotation, factor(paste_GraphST))) %>%
+  reshape2::melt()
+
+ari_df_lc <- labels_df_lc %>%
+  group_by(samples) %>%
+  summarise(ClustSIGNAL_LC = ARI(factor(Annotation), ClustSIGNAL),
+            harmony_ClustSIGNAL_LC = ARI(factor(Annotation),
+                                          harmony_ClustSIGNAL)) %>%
+  reshape2::melt()
+
+ari_plot <- rbind(ari_df_me, ari_df_lc) %>%
+  mutate(Integration = ifelse(grepl("^(paste|harmony)", variable), "Yes", 
+                              "No")) %>%
+  ggplot(aes(x = variable, y = value, fill = Integration)) +
+  geom_boxplot(alpha = 0.5) +
+  labs(y = "ARI") +
+  scale_fill_manual(values = c("Yes" = "grey20", "No" = "grey90")) +
+  theme_classic() +
+  theme(axis.text = element_text(size = 12),
+        axis.title = element_text(size = 14),
+        axis.title.x = element_blank(),
+        axis.text.x = element_text(angle = 45, vjust = 1, hjust = 1),
+        legend.title = element_text(size = 14),
+        legend.text = element_text(size = 12))
 ```
 
 
@@ -1274,9 +1343,19 @@ excit_clust <- plotReducedDim(spe_mh, dimred = "spatial",
 # reading spe object with ClustSIGNAL clusters
 spe_br <- readRDS("./data_outputs/benchmarkOut/spe_br_cSIGNAL.Rds")
 
-invasive_clusters <- c(13, 2, 14)
+colors_annots <- c("#635547", "#8EC792", "#9e6762", "#FACB12", "#3F84AA", 
+                   "#0F4A9C", "#ff891c", "#EF5A9D", "#C594BF", "#532C8A", 
+                   "#139992", "#65A83E", "#8DB5CE", "#005579", "#C9EBFB", 
+                   "#B51D8D", "#8870ad", "#cc7818", "#DFCDE4")
 
-dcis_clusters <- c(12, 9, 15)
+colors <- setNames(c("#635547", "#0F4A9C", "#ff891c", "#3F84AA", "#C594BF",
+                     "#9e6762", "#FACB12", "#65A83E", "#EF5A9D", "#532C8A", 
+                     "#139992", "#8EC792", "#005579"), 
+                   c(1:13))
+
+invasive_clusters <- c(3, 2, 9)
+
+dcis_clusters <- c(1, 7)
 ```
 
 ```{r}
@@ -1286,7 +1365,7 @@ dcis_clusters <- c(12, 9, 15)
 br_annot <- plotReducedDim(spe_br, dimred = "spatial", point_size = 1.5, 
                            color_by = "celltype", point_alpha = 1, 
                            scattermore = TRUE) +
-  scale_color_manual(values = colors) +
+  scale_color_manual(values = colors_annots) +
   facet_wrap(~spe_br$sample_id, scales = "free") +
   guides(colour = guide_legend(override.aes = list(size = 5), ncol = 3)) +
   labs(color = "Annotation") +
@@ -1317,7 +1396,7 @@ br_clust <- plotReducedDim(spe_br, dimred = "spatial", point_size = 1.5,
         legend.text = element_text(size = 12),
         legend.title = element_text(size = 14))
 
-br_out <- br_annot / br_clust + plot_layout(guides = "collect")
+br_out <- br_annot / br_clust + plot_layout(guides = "collect") 
 ```
 
 ```{r}
@@ -1332,7 +1411,7 @@ col_func <- colorRamp2(seq(min(cellMatrix_norm),
                            max(cellMatrix_norm), length = 3),
                        c("aliceblue", "#bb0c00", "darkred"))
 # ordering clusters
-column_ord <- c(3, 4, 13, 14, 2, 12, 15, 9, 11, 8, 7, 5, 6, 10, 1) |> as.character()
+column_ord <- c(3, 2, 9, 5, 10, 13, 6, 11, 1, 7, 8, 12, 4) |> as.character()
 Heatmap(cellMatrix_norm, name = "Proportion of\ncluster cells", col = col_func,
         border_gp = grid::gpar(col = "black", lty = 2),
         rect_gp = grid::gpar(col = "white", lwd = 2),
@@ -1378,7 +1457,7 @@ invasive_clust <- plotReducedDim(spe_br, dimred = "spatial",
                                  color_by = I(clustToplot), point_size = 1.5, 
                                  point_alpha = 1, scattermore = TRUE) +
   facet_wrap(~spe_br$sample_id, scales = "free") +
-  scale_color_manual(values = setNames(c("grey95", "#B51D8D", "#65A83E", "#0F4A9C"), 
+  scale_color_manual(values = setNames(c("grey95", "#65A83E", "#0F4A9C", "#B51D8D"), 
                                        c("Others", invasive_clusters))) +
   guides(colour = guide_legend(override.aes = list(size = 5))) +
   labs(color = "Clusters") +
@@ -1432,13 +1511,15 @@ markerPlot_invasive <- summary_data %>%
         plot.title = element_text(size = 14),
         legend.title = element_text(size = 12),
         legend.text = element_text(size = 10)) 
+```
 
-
+```{r}
 #### panel e - expression plots of Invasive_Tumor cluster marker genes
 
 # removing genes with more global expression
-invasiveClust_genes <- setdiff(top_br_markers, c("GATA3", "SCD", "FASN", "FOXA1", 
-                                                 "ANKRD30A", "EPCAM", "BASP1"))
+invasiveClust_genes <- setdiff(top_br_markers, c("GATA3", "FOXA1", "EPCAM", 
+                                                 "FASN", "SCD", "ANKRD30A", 
+                                                 "BASP1"))
 
 spe_br_sub <- spe_br[rownames(spe_br) %in% invasiveClust_genes,]
 minCounts <- min(logcounts(spe_br_sub))
@@ -1475,8 +1556,8 @@ annotToplot <- ifelse(spe_br$celltype == "DCIS_1", "DCIS_1",
 dcis_annot <- plotReducedDim(spe_br, dimred = "spatial", 
                              color_by = I(annotToplot), point_size = 1.5, 
                              point_alpha = 1, scattermore = TRUE) +
-  scale_color_manual(values = c("Others" = "grey95", "DCIS_1" = "#139992",
-                                "DCIS_2" = "#354E23")) +
+  scale_color_manual(values = c("Others" = "grey95", "DCIS_1" = "#635547",
+                                "DCIS_2" = "#FACB12")) +
   facet_wrap(~spe_br$sample_id, scales = "free") +
   guides(colour = guide_legend(override.aes = list(size = 5))) +
   labs(color = "Annotation") +
@@ -1496,7 +1577,7 @@ dcis_clust <- plotReducedDim(spe_br, dimred = "spatial",
                              color_by = I(clustToplot), point_size = 1.5, 
                              point_alpha = 1, scattermore = TRUE) +
   facet_wrap(~spe_br$sample_id, scales = "free") +
-  scale_color_manual(values = setNames(c("grey95", "#B51D8D", "#65A83E", "#0F4A9C"),
+  scale_color_manual(values = setNames(c("grey95", "#FACB12", "#635547"),
                                        c("Others", dcis_clusters))) +
   guides(colour = guide_legend(override.aes = list(size = 5))) +
   labs(color = "Clusters") +
@@ -1514,7 +1595,7 @@ comb_dcis_plot <- dcis_annot / dcis_clust + plot_layout(guides = "collect")
 ```
 
 ```{r}
-#### panel d - top markers genes of DCIS clusters
+#### panel g - top markers genes of DCIS clusters
 
 spe_br_sub <- spe_br[, spe_br$ClustSIGNAL %in% dcis_clusters]
 markers <- findMarkers(spe_br_sub, test.type = "t", 
@@ -1552,13 +1633,13 @@ markerPlot_br <- summary_data %>%
         plot.title = element_text(size = 14),
         legend.title = element_text(size = 12),
         legend.text = element_text(size = 10)) 
+```
 
-
-#### panel e - expression plots of DCIS cluster marker genes
+```{r}
+#### panel h - expression plots of DCIS cluster marker genes
 
 # removing genes with more global expression
-dcisClust_genes <- setdiff(top_br_markers, c("CEACAM6", "KRT7", "GATA3", "CD9",
-                                             "TCIM", "ENAH"))
+dcisClust_genes <- setdiff(top_br_markers, c("CEACAM6", "GATA3", "CD9", "CCND1"))
 
 spe_br_sub <- spe_br[rownames(spe_br) %in% dcisClust_genes,]
 minCounts <- min(logcounts(spe_br_sub))
@@ -1596,6 +1677,18 @@ spe_br_sub <- spe_br[, spe_br$ClustSIGNAL %in% invasive_clusters]
 markers <- findMarkers(spe_br_sub, test.type = "t", 
                        groups = as.character(spe_br_sub$ClustSIGNAL))
 
+# cluster 3 plot
+sig_genes_3 <- rownames(markers[["3"]][markers[["3"]]$FDR < 0.05 & 
+                                         markers[["3"]]$summary.logFC > 0.2, ])
+go_enrich_3 <- enrichGO(gene = sig_genes_3,
+                        OrgDb = org.Hs.eg.db,
+                        keyType = "SYMBOL",
+                        ont = "BP",
+                        pAdjustMethod = "BH",
+                        pvalueCutoff  = 0.05,
+                        qvalueCutoff  = 0.05)
+# No significant enrichment of pathways
+
 # cluster 2 plot
 sig_genes_2 <- rownames(markers[["2"]][markers[["2"]]$FDR < 0.05 & 
                                          markers[["2"]]$summary.logFC > 0.2, ])
@@ -1606,40 +1699,13 @@ go_enrich_2 <- enrichGO(gene = sig_genes_2,
                         pAdjustMethod = "BH",
                         pvalueCutoff  = 0.05,
                         qvalueCutoff  = 0.05)
-ova2_plot <- ggplot(go_enrich_2[go_enrich_2$Count >= 5,],
+ova2_plot <- ggplot(go_enrich_2[go_enrich_2$Count >= 5,][1:20,],
                     aes(x = reorder(Description, p.adjust, decreasing = T),
                         y = -log10(p.adjust), fill = p.adjust)) +
   geom_bar(stat = "identity") +
   geom_text(aes(label = Count), hjust = 0) +
   coord_flip() +
-  scale_fill_gradient(low = "blue", high = "red",
-                      name = "Adjusted P-value") +
-  labs(y = "-Log10(Adjusted P-value)") +
-  theme_classic() +
-  theme(axis.text = element_text(size = 12),
-        axis.title.x = element_text(size = 14),
-        axis.title.y = element_blank(),
-        legend.title = element_text(size = 14),
-        legend.text = element_text(size = 12),
-        legend.key.height = unit(0.1, "cm"))
-
-# cluster 13 plot
-sig_genes_13 <- rownames(markers[["13"]][markers[["13"]]$FDR < 0.05 & 
-                                           markers[["13"]]$summary.logFC > 0.2, ])
-go_enrich_13 <- enrichGO(gene = sig_genes_13,
-                         OrgDb = org.Hs.eg.db,
-                         keyType = "SYMBOL",
-                         ont = "BP",
-                         pAdjustMethod = "BH",
-                         pvalueCutoff  = 0.05,
-                         qvalueCutoff  = 0.05)
-ova13_plot <- ggplot(go_enrich_13[go_enrich_13$Count >= 5,][1:20,],
-                     aes(x = reorder(Description, p.adjust, decreasing = T),
-                         y = -log10(p.adjust), fill = p.adjust)) +
-  geom_bar(stat = "identity") +
-  geom_text(aes(label = Count), hjust = 0) +
-  coord_flip() +
-  scale_fill_gradient(low = "blue", high = "red",
+  scale_fill_gradient(low = "#4c956c", high = "#fefee3",
                       name = "Adjusted\nP-value") +
   labs(y = "-Log10(Adjusted P-value)") +
   theme_classic() +
@@ -1650,23 +1716,23 @@ ova13_plot <- ggplot(go_enrich_13[go_enrich_13$Count >= 5,][1:20,],
         legend.text = element_text(size = 12),
         legend.key.height = unit(0.3, "cm"))
 
-# cluster 14 plot
-sig_genes_14 <- rownames(markers[["14"]][markers[["14"]]$FDR < 0.05 & 
-                                           markers[["14"]]$summary.logFC > 0.2, ])
-go_enrich_14 <- enrichGO(gene = sig_genes_14,
-                         OrgDb = org.Hs.eg.db,
-                         keyType = "SYMBOL",
-                         ont = "BP",
-                         pAdjustMethod = "BH",
-                         pvalueCutoff  = 0.05,
-                         qvalueCutoff  = 0.05)
-ova14_plot <- ggplot(go_enrich_14[go_enrich_14$Count >= 5,],
-                     aes(x = reorder(Description, p.adjust, decreasing = T),
-                         y = -log10(p.adjust), fill = p.adjust)) +
+# cluster 9 plot
+sig_genes_9 <- rownames(markers[["9"]][markers[["9"]]$FDR < 0.05 & 
+                                         markers[["9"]]$summary.logFC > 0.2, ])
+go_enrich_9 <- enrichGO(gene = sig_genes_9,
+                        OrgDb = org.Hs.eg.db,
+                        keyType = "SYMBOL",
+                        ont = "BP",
+                        pAdjustMethod = "BH",
+                        pvalueCutoff  = 0.05,
+                        qvalueCutoff  = 0.05)
+ova9_plot <- ggplot(go_enrich_9[go_enrich_9$Count >= 5,],
+                    aes(x = reorder(Description, p.adjust, decreasing = T),
+                        y = -log10(p.adjust), fill = p.adjust)) +
   geom_bar(stat = "identity") +
   geom_text(aes(label = Count), hjust = 0) +
   coord_flip() +
-  scale_fill_gradient(low = "blue", high = "red",
+  scale_fill_gradient(low = "#4c956c", high = "#fefee3",
                       name = "Adjusted\nP-value") +
   labs(y = "-Log10(Adjusted P-value)") +
   theme_classic() +
@@ -1685,23 +1751,23 @@ spe_br_sub <- spe_br[, spe_br$ClustSIGNAL %in% dcis_clusters]
 markers <- findMarkers(spe_br_sub, test.type = "t", 
                        groups = as.character(spe_br_sub$ClustSIGNAL))
 
-# cluster 9 plot
-sig_genes_9 <- rownames(markers[["9"]][markers[["9"]]$FDR < 0.05 & 
-                                         markers[["9"]]$summary.logFC > 0.2, ])
-go_enrich_9 <- enrichGO(gene = sig_genes_9,
+# cluster 1 plot
+sig_genes_1 <- rownames(markers[["1"]][markers[["1"]]$FDR < 0.05 & 
+                                         markers[["1"]]$summary.logFC > 0.2, ])
+go_enrich_1 <- enrichGO(gene = sig_genes_1,
                         OrgDb = org.Hs.eg.db,
                         keyType = "SYMBOL",
                         ont = "BP",
                         pAdjustMethod = "BH",
                         pvalueCutoff  = 0.05,
                         qvalueCutoff  = 0.05)
-ova9_plot <- ggplot(go_enrich_9[go_enrich_9$Count >= 5,],
+ova1_plot <- ggplot(go_enrich_1,
                     aes(x = reorder(Description, p.adjust, decreasing = T),
                         y = -log10(p.adjust), fill = p.adjust)) +
   geom_bar(stat = "identity") +
   geom_text(aes(label = Count), hjust = 0) +
   coord_flip() +
-  scale_fill_gradient(low = "blue", high = "red",
+  scale_fill_gradient(low = "#4c956c", high = "#fefee3",
                       name = "Adjusted\nP-value") +
   labs(y = "-Log10(Adjusted P-value)") +
   theme_classic() +
@@ -1711,24 +1777,25 @@ ova9_plot <- ggplot(go_enrich_9[go_enrich_9$Count >= 5,],
         legend.title = element_text(size = 14),
         legend.text = element_text(size = 12),
         legend.key.height = unit(0.3, "cm"))
+# No significant enrichment of pathways associated with >= 5 genes
 
-# cluster 12 plot
-sig_genes_12 <- rownames(markers[["12"]][markers[["12"]]$FDR < 0.05 & 
-                                           markers[["12"]]$summary.logFC > 0.2, ])
-go_enrich_12 <- enrichGO(gene = sig_genes_12,
-                         OrgDb = org.Hs.eg.db,
-                         keyType = "SYMBOL",
-                         ont = "BP",
-                         pAdjustMethod = "BH",
-                         pvalueCutoff  = 0.05,
-                         qvalueCutoff  = 0.05)
-ova12_plot <- ggplot(go_enrich_12[go_enrich_12$Count >= 5,],
-                     aes(x = reorder(Description, p.adjust, decreasing = T),
-                         y = -log10(p.adjust), fill = p.adjust)) +
+# cluster 7 plot
+sig_genes_7 <- rownames(markers[["7"]][markers[["7"]]$FDR < 0.05 & 
+                                         markers[["7"]]$summary.logFC > 0.2, ])
+go_enrich_7 <- enrichGO(gene = sig_genes_7,
+                        OrgDb = org.Hs.eg.db,
+                        keyType = "SYMBOL",
+                        ont = "BP",
+                        pAdjustMethod = "BH",
+                        pvalueCutoff  = 0.05,
+                        qvalueCutoff  = 0.05)
+ova7_plot <- ggplot(go_enrich_7,
+                    aes(x = reorder(Description, p.adjust, decreasing = T),
+                        y = -log10(p.adjust), fill = p.adjust)) +
   geom_bar(stat = "identity") +
   geom_text(aes(label = Count), hjust = 0) +
   coord_flip() +
-  scale_fill_gradient(low = "blue", high = "red",
+  scale_fill_gradient(low = "#4c956c", high = "#fefee3",
                       name = "Adjusted\nP-value") +
   labs(y = "-Log10(Adjusted P-value)") +
   theme_classic() +
@@ -1738,33 +1805,7 @@ ova12_plot <- ggplot(go_enrich_12[go_enrich_12$Count >= 5,],
         legend.title = element_text(size = 14),
         legend.text = element_text(size = 12),
         legend.key.height = unit(0.3, "cm"))
-
-# cluster 15 plot
-sig_genes_15 <- rownames(markers[["15"]][markers[["15"]]$FDR < 0.05 & 
-                                           markers[["15"]]$summary.logFC > 0.2, ])
-go_enrich_15 <- enrichGO(gene = sig_genes_15,
-                         OrgDb = org.Hs.eg.db,
-                         keyType = "SYMBOL",
-                         ont = "BP",
-                         pAdjustMethod = "BH",
-                         pvalueCutoff  = 0.05,
-                         qvalueCutoff  = 0.05)
-ova15_plot <- ggplot(go_enrich_15[go_enrich_15$Count >= 5,],
-                     aes(x = reorder(Description, p.adjust, decreasing = T),
-                         y = -log10(p.adjust), fill = p.adjust)) +
-  geom_bar(stat = "identity") +
-  geom_text(aes(label = Count), hjust = 0) +
-  coord_flip() +
-  scale_fill_gradient(low = "blue", high = "red",
-                      name = "Adjusted\nP-value") +
-  labs(y = "-Log10(Adjusted P-value)") +
-  theme_classic() +
-  theme(axis.text = element_text(size = 12),
-        axis.title.x = element_text(size = 14),
-        axis.title.y = element_blank(),
-        legend.title = element_text(size = 14),
-        legend.text = element_text(size = 12),
-        legend.key.height = unit(0.3, "cm"))
+# No significant enrichment of pathways associated with >= 5 genes
 ```
 
 
@@ -1773,7 +1814,13 @@ ova15_plot <- ggplot(go_enrich_15[go_enrich_15$Count >= 5,],
 
 ```{r}
 # reading spe object with ClustSIGNAL clusters
-spe_lc <- readRDS("./data_outputs/benchmarkOut/spe_lc_cSIGNAL.Rds")
+spe_lc <- readRDS("./data_outputs/benchmarkOut/spe_lc_cSIGNAL_batch.Rds")
+# adding spatial coordinates to reduced dimension slot for visualisation
+reducedDim(spe_lc, "spatial") <- spatialCoords(spe_lc)
+spe_lc$Run_Tissue_name <- 
+  factor(spe_lc$Run_name, 
+         levels = c("Lung5_Rep1", "Lung5_Rep2", "Lung5_Rep3", "Lung6", 
+                    "Lung9_Rep1", "Lung9_Rep2", "Lung12", "Lung13"))
 
 tumpor9_clusters <- c(7, 10)
 
@@ -1889,8 +1936,9 @@ markerPlot_tumor9 <- summary_data %>%
         plot.title = element_text(size = 14),
         legend.title = element_text(size = 12),
         legend.text = element_text(size = 10)) 
+```
 
-
+```{r}
 #### panels e - spatial plots od top markers genes of tumor 9 clusters
 
 # removing genes with more global expression
