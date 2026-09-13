@@ -242,7 +242,7 @@ ari_label <- function(metrics, colName) {
 }
 ```
 
-## 4-9 ClustSIGNAL
+## 4-7 ClustSIGNAL
 
 ```{r}
 #### SeqFISH mouse embryo
@@ -330,53 +330,9 @@ mh_cSIGNAL <- ggplot(clustDF_mh, aes(x = x, y = -y, color = ClustSIGNAL)) +
         strip.background = element_blank(),
         legend.title = element_text(size = 14),
         legend.text = element_text(size = 12))
-
-
-#### SteroSeq ovarian cancer
-
-oc_cSIGNAL <- ggplot(clustDF_oc, aes(x = x, y = -y, color = ClustSIGNAL)) +
-  geom_scattermore(pointsize = 1) +
-  facet_wrap(~Sample, scales = "free",
-             labeller = 
-               labeller(Sample = ari_label(metrics[metrics$Dataset == "OC", ],
-                                           "ClustSIGNAL_ari"))) +
-  scale_color_manual(values = colors) +
-  guides(colour = guide_legend(override.aes = list(size = 5), ncol = 1)) +
-  labs(color = "ClustSIGNAL") +
-  theme_classic() +
-  theme(axis.text = element_blank(),
-        axis.title = element_blank(),
-        axis.line = element_blank(),
-        axis.ticks = element_blank(),
-        strip.text = element_text(size = 10),
-        strip.background = element_blank(),
-        legend.title = element_text(size = 14),
-        legend.text = element_text(size = 12))
-
-
-#### VisiumHD colon cancer
-
-coad_cSIGNAL <- ggplot(clustDF_coad, aes(x = x, y = -y, color = ClustSIGNAL)) +
-  geom_scattermore(pointsize = 1) +
-  facet_wrap(~Sample, scales = "free",
-             labeller = 
-               labeller(Sample = ari_label(metrics[metrics$Dataset == "COAD", ],
-                                           "ClustSIGNAL_ari"))) +
-  scale_color_manual(values = colors) +
-  guides(colour = guide_legend(override.aes = list(size = 5), ncol = 1)) +
-  labs(color = "ClustSIGNAL") +
-  theme_classic() +
-  theme(axis.text = element_blank(),
-        axis.title = element_blank(),
-        axis.line = element_blank(),
-        axis.ticks = element_blank(),
-        strip.text = element_text(size = 10),
-        strip.background = element_blank(),
-        legend.title = element_text(size = 14),
-        legend.text = element_text(size = 12))
 ```
 
-## 10-15 BANKSY
+## 8-11 BANKSY
 
 ```{r}
 #### SeqFISH mouse embryo
@@ -465,53 +421,9 @@ mh_banksy <- ggplot(clustDF_mh, aes(x = x, y = -y, color = BANKSY)) +
         strip.background = element_blank(),
         legend.title = element_text(size = 14),
         legend.text = element_text(size = 12))
-
-
-#### SteroSeq ovarian cancer
-
-oc_banksy <- ggplot(clustDF_oc, aes(x = x, y = -y, color = BANKSY)) +
-  geom_scattermore(pointsize = 1) +
-  facet_wrap(~Sample, scales = "free",
-             labeller = 
-               labeller(Sample = ari_label(metrics[metrics$Dataset == "OC", ],
-                                           "BANKSY_ari"))) +
-  scale_color_manual(values = colors) +
-  guides(colour = guide_legend(override.aes = list(size = 5), ncol = 1)) +
-  labs(color = "BANKSY") +
-  theme_classic() +
-  theme(axis.text = element_blank(),
-        axis.title = element_blank(),
-        axis.line = element_blank(),
-        axis.ticks = element_blank(),
-        strip.text = element_text(size = 10),
-        strip.background = element_blank(),
-        legend.title = element_text(size = 14),
-        legend.text = element_text(size = 12))
-
-
-#### VisiumHD colon cancer
-
-coad_banksy <- ggplot(clustDF_coad, aes(x = x, y = -y, color = BANKSY)) +
-  geom_scattermore(pointsize = 1) +
-  facet_wrap(~Sample, scales = "free",
-             labeller = 
-               labeller(Sample = ari_label(metrics[metrics$Dataset == "COAD", ],
-                                           "BANKSY_ari"))) +
-  scale_color_manual(values = colors) +
-  guides(colour = guide_legend(override.aes = list(size = 5), ncol = 1)) +
-  labs(color = "BANKSY") +
-  theme_classic() +
-  theme(axis.text = element_blank(),
-        axis.title = element_blank(),
-        axis.line = element_blank(),
-        axis.ticks = element_blank(),
-        strip.text = element_text(size = 10),
-        strip.background = element_blank(),
-        legend.title = element_text(size = 14),
-        legend.text = element_text(size = 12))
 ```
 
-## 16-20 BASS
+## 12-15 BASS
 
 ```{r}
 #### SeqFISH mouse embryo
@@ -600,31 +512,9 @@ mh_bass <- ggplot(clustDF_mh, aes(x = x, y = -y, color = BASS)) +
         strip.background = element_blank(),
         legend.title = element_text(size = 14),
         legend.text = element_text(size = 12))
-
-
-#### SteroSeq ovarian cancer
-
-oc_bass <- ggplot(clustDF_oc, aes(x = x, y = -y, color = BASS)) +
-  geom_scattermore(pointsize = 1) +
-  facet_wrap(~Sample, scales = "free",
-             labeller = 
-               labeller(Sample = ari_label(metrics[metrics$Dataset == "OC", ],
-                                           "BASS_ari"))) +
-  scale_color_manual(values = colors) +
-  guides(colour = guide_legend(override.aes = list(size = 5), ncol = 1)) +
-  labs(color = "BASS") +
-  theme_classic() +
-  theme(axis.text = element_blank(),
-        axis.title = element_blank(),
-        axis.line = element_blank(),
-        axis.ticks = element_blank(),
-        strip.text = element_text(size = 10),
-        strip.background = element_blank(),
-        legend.title = element_text(size = 14),
-        legend.text = element_text(size = 12))
 ```
 
-## 21-22 SpatialPCA
+## 16-17 SpatialPCA
 
 ```{r}
 #### SeqFISH mouse embryo
@@ -669,7 +559,7 @@ mh_sPCA <- ggplot(clustDF_mh, aes(x = x, y = -y, color = SpatialPCA)) +
         legend.text = element_text(size = 12))
 ```
 
-## 23-26 SpaGCN
+## 18-21 SpaGCN
 
 ```{r}
 #### SeqFISH mouse embryo
@@ -759,7 +649,7 @@ mh_spagcn <- ggplot(clustDF_mh, aes(x = x, y = -y, color = SpaGCN)) +
         legend.text = element_text(size = 12))
 ```
 
-## 27-32 STAGATE
+## 22-25 STAGATE
 
 ```{r}
 #### SeqFISH mouse embryo
@@ -848,53 +738,9 @@ mh_stagate <- ggplot(clustDF_mh, aes(x = x, y = -y, color = STAGATE)) +
         strip.background = element_blank(),
         legend.title = element_text(size = 14),
         legend.text = element_text(size = 12))
-
-
-#### SteroSeq ovarian cancer
-
-oc_stagate <- ggplot(clustDF_oc, aes(x = x, y = -y, color = STAGATE)) +
-  geom_scattermore(pointsize = 1) +
-  facet_wrap(~Sample, scales = "free",
-             labeller = 
-               labeller(Sample = ari_label(metrics[metrics$Dataset == "OC", ],
-                                           "STAGATE_ari"))) +
-  scale_color_manual(values = colors) +
-  guides(colour = guide_legend(override.aes = list(size = 5), ncol = 2)) +
-  labs(color = "STAGATE") +
-  theme_classic() +
-  theme(axis.text = element_blank(),
-        axis.title = element_blank(),
-        axis.line = element_blank(),
-        axis.ticks = element_blank(),
-        strip.text = element_text(size = 10),
-        strip.background = element_blank(),
-        legend.title = element_text(size = 14),
-        legend.text = element_text(size = 12))
-
-
-#### VisiumHD colon cancer
-
-coad_stagate <- ggplot(clustDF_coad, aes(x = x, y = -y, color = STAGATE)) +
-  geom_scattermore(pointsize = 1) +
-  facet_wrap(~Sample, scales = "free",
-             labeller = 
-               labeller(Sample = ari_label(metrics[metrics$Dataset == "COAD", ],
-                                           "STAGATE_ari"))) +
-  scale_color_manual(values = colors) +
-  guides(colour = guide_legend(override.aes = list(size = 5), ncol = 2)) +
-  labs(color = "STAGATE") +
-  theme_classic() +
-  theme(axis.text = element_blank(),
-        axis.title = element_blank(),
-        axis.line = element_blank(),
-        axis.ticks = element_blank(),
-        strip.text = element_text(size = 10),
-        strip.background = element_blank(),
-        legend.title = element_text(size = 14),
-        legend.text = element_text(size = 12))
 ```
 
-## 33 GraphST
+## 26 GraphST
 
 ```{r}
 #### SeqFISH mouse embryo
@@ -921,7 +767,7 @@ me_graphst <- ggplot(clustDF_me, aes(x = x, y = -y, color = GraphST)) +
 
 
 
-# Suppl Figs. 35 - WIP
+# Suppl Figs. 28
 
 ```{r}
 # Multi-sample analysis with and without Harmony or spatial alignment
@@ -997,7 +843,7 @@ ari_plot <- rbind(ari_df_me, ari_df_lc) %>%
 
 
 
-# Suppl Figs. 36
+# Suppl Figs. 29
 
 ```{r}
 # reading spe object with ClustSIGNAL clusters
@@ -1272,7 +1118,7 @@ markerPlot_spinal <- summary_data %>%
         legend.text = element_text(size = 12)) 
 ```
 
-# Suppl Figs. 37-38
+# Suppl Figs. 30-31
 
 ```{r}
 # reading spe object with ClustSIGNAL clusters
@@ -1337,7 +1183,7 @@ excit_clust <- plotReducedDim(spe_mh, dimred = "spatial",
 
 
 
-# Suppl Fig. 39
+# Suppl Fig. 32
 
 ```{r}
 # reading spe object with ClustSIGNAL clusters
@@ -1810,7 +1656,7 @@ ova7_plot <- ggplot(go_enrich_7,
 
 
 
-# Suppl Fig. 40
+# Suppl Fig. 33
 
 ```{r}
 # reading spe object with ClustSIGNAL clusters
@@ -2144,7 +1990,7 @@ gene_plot <- annot_plot + clust_plot + wrap_plots(genes_plotList, nrow = 1) +
 
 
 
-# Suppl Fig. 41
+# Suppl Fig. 34
 
 ```{r}
 #### function for calculating sample-level entropy metrics
