@@ -1,7 +1,7 @@
 ---
 title: "Fig. 3: Benchmarking ClustSIGNAL with other spatial clustering methods"
 author: "Pratibha Panwar"
-date: "2025-09-11"
+date: "2026-09-11"
 output: html_document
 editor_options: 
   chunk_output_type: console
@@ -147,9 +147,8 @@ spatialPlots_list <- setNames(
 
 # combining the spatial plots
 sp_plots_comb <- wrap_plots(spatialPlots_list, nrow = 6) + 
-  plot_layout(axes = "collect", guides = "collect", heights = c(5, 4, 4, 4, 5, 4))
-ggsave("./data_outputs/visuals/Fig.3_bench_v2.pdf", plot = sp_plots_comb, 
-       width = 15, height = 10, units = "in")
+  plot_layout(axes = "collect", guides = "collect",
+              heights = c(5, 4, 4, 4, 5, 4))
 ```
 
 # Panels g-i - performance metrics plots
@@ -202,20 +201,6 @@ compute_metrics$Elapsed_Time_hr <-
 compute_metrics$Peak_RAM_Used_GB <- 
   as.numeric(compute_metrics$Peak_RAM_Used_MiB) / 1024
 
-# run time plot
-# runtime_plot <- compute_metrics %>%
-#   ggplot(aes(x = Dataset, y = Elapsed_Time_hr, group = Method, 
-#              fill = Method)) +
-#   geom_col(position = "dodge") +
-#   geom_text(aes(label = round(Elapsed_Time_hr)), 
-#             position = position_dodge(width = 0.9), vjust = -0.25, size = 3.5) +
-#   labs(x = "Dataset", y = "Run time (hr)") +
-#   scale_fill_manual(values = methodColors) +
-#   theme_classic() +
-#   theme(axis.text = element_text(size = 12),
-#         axis.title = element_text(size = 14),
-#         legend.text = element_text(size = 12),
-#         legend.title = element_blank())
 runtime_plot <- compute_metrics %>%
   ggplot(aes(x = Dataset, y = Elapsed_Time_hr, group = Method)) +
   geom_line(aes(color = Method), linewidth = 1) +
@@ -230,20 +215,6 @@ runtime_plot <- compute_metrics %>%
         legend.text = element_text(size = 12),
         legend.title = element_blank())
 
-# memory usage plot
-# memUsage_plot <- compute_metrics %>%
-#   ggplot(aes(x = Dataset, y = Peak_RAM_Used_GB, group = Method, 
-#              fill = Method)) +
-#   geom_col(position = "dodge") +
-#   geom_text(aes(label = round(Peak_RAM_Used_GB)), 
-#             position = position_dodge(width = 0.9), vjust = -0.25, size = 3.5) +
-#   labs(x = "Dataset", y = "Memory usage (GB)") +
-#   scale_fill_manual(values = methodColors) +
-#   theme_classic() +
-#   theme(axis.text = element_text(size = 12),
-#         axis.title = element_text(size = 14),
-#         legend.text = element_text(size = 12),
-#         legend.title = element_blank())
 memUsage_plot <- compute_metrics %>%
   ggplot(aes(x = Dataset, y = Peak_RAM_Used_GB, group = Method)) +
   geom_line(aes(color = Method), linewidth = 1) +
@@ -262,8 +233,4 @@ memUsage_plot <- compute_metrics %>%
 comb_resource_plot <- ari_plot + (runtime_plot / memUsage_plot) +
   plot_layout(guides = "collect", ncol = 2, widths = c(1.4, 1)) &
   theme(legend.position = "bottom")
-# ggsave("./data_outputs/visuals/Bench_all_resources_bars_ed.pdf",
-#        plot = comb_resource_plot, width = 15, height = 6, units = "in")
-ggsave("./data_outputs/visuals/Bench_all_resources_lines_v2.pdf",
-       plot = comb_resource_plot, width = 15, height = 6, units = "in")
 ```

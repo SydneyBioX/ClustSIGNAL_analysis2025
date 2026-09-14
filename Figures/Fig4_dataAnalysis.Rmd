@@ -1,7 +1,7 @@
 ---
 title: "ClustSIGNAL identifies cell types and subtypes using neighbourhood information adaptively"
 author: "Pratibha Panwar"
-date: "2025-09-11"
+date: "2026-09-11"
 output: html_document
 editor_options: 
   chunk_output_type: console
@@ -23,6 +23,8 @@ library(reshape2)
 
 library(scater)
 library(ggplot2)
+library(patchwork)
+
 library(circlize)
 library(ComplexHeatmap)
 
@@ -75,7 +77,7 @@ output.
 spe_me <- readRDS("./data_outputs/benchmarkOut/spe_me_cSIGNAL.Rds")
 
 # clusters associated with Forebrain/Midbrain/Hindbrain region
-brain_clusters <- c(10, 13, 12, 19)
+brain_clusters <- c(12, 13, 4, 10)
 
 # colors
 brain_colors <- setNames(c("#B51D8D", "#0F4A9C", "#65A83E", "#cc7818", "grey95"), 
@@ -150,8 +152,8 @@ col_func <- colorRamp2(seq(min(cellMatrix_norm),
                        c("aliceblue", "#bb0c00", "darkred"))
 
 # ordering clusters
-column_ord <- c(10, 13, 12, 19, 4, 14, 22, 20, 3, 21, 17, 7, 9, 16, 11, 5, 6, 
-                15, 1, 18, 8, 2) |> as.character()
+column_ord <- c(4, 10, 12, 13, 17, 22, 14, 21, 18, 20, 9, 19, 15, 5, 3, 11, 6, 
+                8, 16, 7, 2, 1) |> as.character()
 Heatmap(cellMatrix_norm, name = "Proportion of\ncluster cells", col = col_func,
         border_gp = grid::gpar(col = "black", lty = 2),
         rect_gp = grid::gpar(col = "white", lwd = 2),
@@ -264,7 +266,7 @@ enrich_plot <- function(sig_genes, path_num = 10) {
 # plotting pathway enrichment
 plot_clust10 <- 
   enrich_plot(rownames(markers[["10"]][markers[["10"]]$FDR < 0.05 & 
-                                         markers[["10"]]$summary.logFC > 0.2, ]),100)
+                                         markers[["10"]]$summary.logFC > 0.2, ]))
 plot_clust4 <- 
   enrich_plot(rownames(markers[["4"]][markers[["4"]]$FDR < 0.05 & 
                                         markers[["4"]]$summary.logFC > 0.2, ]))
@@ -283,22 +285,22 @@ plot_clust13 <-
 
 # removing genes that have more global expression
 # rearranging genes according to brain clusters they are found in:
-brainClust_genes <- c("Sfrp1", "Fgfr3", "Hoxb1", "Irx3", "En1", "Otx2",
-                      "Lhx2", "Six3", "Fezf1", "Dlk1")
+brainClust_genes <- c("Lhx2", "Six3", "Fezf1", "Dlk1", "Otx2", "Irx1", "En1", 
+                      "Irx3", "Sfrp1", "Fgfr3", "Hoxb1")
 
 # sub-setting data to specific brain clusters genes
 spe_me_sub <- spe_me[rownames(spe_me) %in% brainClust_genes,]
 
-
-minCounts <- min(logcounts(spe_me_sub)) # for scale color
-maxCounts <- max(logcounts(spe_me_sub)) # for scale color
+assay(spe_me_sub, "scaled") <- t(scale(t(as.matrix(logcounts(spe_me_sub)))))
 
 genes_plotList <- setNames(lapply(brainClust_genes, function(g) {
   g_plt <- plotReducedDim(spe_me_sub, dimred = "spatial", colour_by = g,
-                          scattermore = T, point_size = 3) +
+                          scattermore = T, point_size = 3, 
+                          by_exprs_values = "scaled") +
     facet_wrap(~spe_me_sub$embryo, scales = "free", ncol = 1) +
     scale_color_continuous(low = "white", high = "darkblue", 
-                           limits = c(minCounts, maxCounts)) +
+                           limits = c(0, 3), 
+                           oob = scales::squish) +
     labs(title = g, color = "Normalised\nexpression") +
     theme_classic() +
     theme(axis.text = element_blank(),
@@ -312,7 +314,8 @@ genes_plotList <- setNames(lapply(brainClust_genes, function(g) {
           legend.text = element_text(size = 12))
 }), brainClust_genes)
 
-gene_plot <- wrap_plots(genes_plotList, nrow = 1, guides = "collect")
+gene_plot <- wrap_plots(genes_plotList, nrow = 1, guides = "collect") +
+  plot_layout(guides = "collect") & theme(legend.position = "bottom")
 ```
 
 #### Panel f
