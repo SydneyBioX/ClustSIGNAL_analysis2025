@@ -141,6 +141,8 @@ smoothing100 <- function(spe, nnCells, threads = 1) {
     # nnCells - matrix containing ids of nearest neighbours of each cell
     # threads - number of cores
     
+    message("Starting complete smoothing.")
+    
     #### smoothing
     G_mat <- as(logcounts(spe), "sparseMatrix") # log normalised counts
     wt_val <- 1 / ncol(nnCells) # scaled weight
@@ -152,22 +154,26 @@ smoothing100 <- function(spe, nnCells, threads = 1) {
     wts_df$ci <- as.integer(match(wts_df$ci, colnames(spe)))
     W_mat <- sparseMatrix(i = wts_df$ci, j = wts_df$c,
                           x = wts_df$wci)
+    message("Weights generated.")
+    
     # perform complete smoothing
     smoothMat <- G_mat %*% W_mat
     colnames(smoothMat) <- colnames(spe)
     # add smoothed data to spe object
     assay(spe, "smoothed.100") <- smoothMat
+    message("Complete smoothing.")
     
     #### clustering
     # dimension reduction of smoothed data
     spe <- runPCA(spe, assay.type = "smoothed.100", name = "PCA.smooth100")
     mat <- reducedDim(spe, "PCA.smooth100")
     # applying default values used in ClustSIGNAL for clustering
-    clustVal <- min(as.integer(ncol(spe) / 5), 5000)
+    clustVal <- min(as.integer(ncol(spe) / 5), 3000)
     reClust <- clusterRows(mat, TwoStepParam(
         first = KmeansParam(centers = clustVal, iter.max = 30),
         second = NNGraphParam(k = 10, cluster.fun = "louvain", num.threads = threads)))
     spe$reClust100 <- factor(reClust)
+    message("Louvain clustering performed.")
     return(spe)
 }
 
@@ -176,12 +182,64 @@ smoothing0 <- function(spe, k){
     # spe - spe object containing PCA low embedding
     # k - number of clusters to identify
     
+    message("Starting no smoothing.")
+    
     mat <- reducedDim(spe, "PCA")
     nClust <- clusterRows(mat, KmeansParam(centers = k, iter.max = 30))
     spe$reClust0 <- factor(nClust)
+    message("K-means clustering performed.")
     return(spe)
 }
 
+smoothingFixed <- function(spe, nnCells, Ec_val, NN = 30, spread = 0.3, 
+                           threads = 1) {
+    # function for fixed weights smoothing and clustering
+    # spe - spe object containing log normalised counts
+    # nnCells - matrix containing ids of nearest neighbours of each cell
+    # Ec_val - entropy value to use to get fixed decaying weights for all cells
+    # threads - number of cores
+    
+    message("Starting fixed weight smoothing.")
+    
+    #### smoothing
+    # generating fixed decaying weights using mean sample entropy
+    wts <-
+        dnorm(sapply(
+            rep(Ec_val, ncol(spe)), function(x) seq(0, x, length.out = NN+1)),
+            sd = spread)
+    G_mat <- as(logcounts(spe), "sparseMatrix") # log normalised counts
+    wt_val <- t(t(wts) / colSums(wts)) # scaled weight
+    # melt matrix and recreate as sparse matrix - for computational efficiency
+    wts_df <- cbind(reshape2::melt(t(nnCells))[, 2:3], 
+                    rep(wt_val, ncol(nnCells) * nrow(nnCells)))
+    colnames(wts_df) <- c("c", "ci", "wci")
+    wts_df$c <- as.integer(match(wts_df$c, colnames(spe)))
+    wts_df$ci <- as.integer(match(wts_df$ci, colnames(spe)))
+    W_mat <- sparseMatrix(i = wts_df$ci, j = wts_df$c,
+                          x = wts_df$wci)
+    message("Weights generated.")
+    
+    # perform fixed wights smoothing
+    smoothMat <- G_mat %*% W_mat
+    colnames(smoothMat) <- colnames(spe)
+    # add smoothed data to spe object
+    assay(spe, "smoothed.fixed") <- smoothMat
+    message("Smoothing performed.")
+    
+    #### clustering
+    # dimension reduction of smoothed data
+    spe <- runPCA(spe, assay.type = "smoothed.fixed", name = "PCA.smoothFixed")
+    mat <- reducedDim(spe, "PCA.smoothFixed")
+    # applying default values used in ClustSIGNAL for clustering
+    clustVal <- min(as.integer(ncol(spe) / 5), 3000)
+    reClust <- clusterRows(mat, TwoStepParam(
+        first = KmeansParam(centers = clustVal, iter.max = 30),
+        second = NNGraphParam(k = 10, cluster.fun = "louvain", 
+                              num.threads = threads)))
+    spe$reClustFixed <- factor(reClust)
+    message("Louvain clustering performed.")
+    return(spe)
+}
 
 #### clustering method functions ####
 
