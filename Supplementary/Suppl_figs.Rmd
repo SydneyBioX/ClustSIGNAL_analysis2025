@@ -1,7 +1,7 @@
 ---
 title: "Supplementary figures"
 author: "Pratibha Panwar"
-date: "2025-09-11"
+date: "2026-09-11"
 output: html_document
 editor_options: 
   chunk_output_type: console
@@ -18,10 +18,15 @@ library(SpatialExperiment)
 library(dplyr)
 library(scran)
 library(reshape2)
+library(Matrix)
+library(tidyverse)
+
+library(aricode)
 
 library(scater)
 library(ggplot2)
 library(patchwork)
+library(scattermore)
 
 library(circlize)
 library(ComplexHeatmap)
@@ -31,7 +36,47 @@ library(AnnotationDbi)
 library(clusterProfiler)
 ```
 
+
+
 # Suppl Fig. 1
+
+```{r}
+# sparsity measures of the datasets - raw counts and smoothed data
+sparsity_counts <- readRDS("./data_outputs/realDataOut/sparsity_counts.Rds")
+sparsity_smoothed <- readRDS("./data_outputs/realDataOut/sparsity_smoothed.Rds")
+
+sparsity_plot <- 
+  left_join(sparsity_counts, sparsity_smoothed, by = "Technology") %>%
+  select(Technology, Percent_NonZero_counts, Percent_NonZero_smoothed) %>%
+  pivot_longer(cols = c(Percent_NonZero_counts, Percent_NonZero_smoothed), 
+               names_to = "Datatype", values_to = "Percent_NonZero") %>%
+  mutate(Datatype = 
+           recode(Datatype, 
+                  "Percent_NonZero_counts" = "Measured expression",
+                  "Percent_NonZero_smoothed" = "Smoothed expression"),
+         Technology = factor(Technology, 
+                             levels = c("Stere-seq", "VisiumHD", "CosMx",
+                                        "Xenium", "SeqFISH", "MERFISH"))) %>%
+  ggplot(aes(x = Technology, y = Percent_NonZero, group = Datatype, 
+             fill = Datatype)) +
+  geom_col(position = "dodge") +
+  labs(x = "", y = "Non-zero expression (%)") +
+  scale_fill_manual(values = c("Measured expression" = "#3d405b",
+                               "Smoothed expression" = "#e07a5f")) +
+  theme_classic() +
+  theme(strip.background = element_blank(),
+        strip.text = element_text(size = 14),
+        axis.text = element_text(size = 12),
+        axis.title = element_text(size = 14),
+        axis.text.x = element_text(angle = 45, vjust = 1, hjust = 1),
+        legend.position = "bottom",
+        legend.title = element_blank(),
+        legend.text = element_text(size = 12))
+```
+
+
+
+# Suppl Fig. 2
 
 ```{r}
 # neighbourhood size colors
@@ -148,39 +193,42 @@ panel_b <- ggplot(ari_summary2, aes(x = k_centroids, y = ClusterVar,
 
 ```
 
-# Suppl Figs. 2-13
+
+
+# Suppl Figs. 4-33
 
 ```{r}
 # color panel
-colors <- setNames(c("#635547", "#8EC792", "#9e6762", "#FACB12", "#3F84AA", 
-                     "#0F4A9C", "#EF5A9D", "#C594BF", "#ff891c", "#DFCDE4", 
-                     "#139992", "#65A83E", "#005579", "#8DB5CE", "#C72228", 
+colors <- setNames(c("#8EC792", "#635547", "#EF5A9D", "#0F4A9C", "#3F84AA", 
+                     "#DFCDE4", "#ff891c", "#C594BF", "#65A83E", "#FACB12", 
+                     "#139992", "#9e6762", "#005579", "#8DB5CE", "#C72228", 
                      "#B51D8D", "#532C8A", "#8870ad", "#cc7818", "#FBBE92", 
                      "#EF4E22", "#f9decf", "#c9a997", "#C9EBFB", "#f79083", 
                      "#F397C0", "#DABE99", "#c19f70", "#354E23", "#C3C388",
+                     "#A10037", 
+                     "#1B9E77", "#D95F02", "#7570B3", "#E7298A", "#66A61E", 
+                     "#E6AB02", "#A6761D", "#666666", "#17BECF", "#BCBD22",  
+                     "#9467BD", "#8C564B", "#7F7F7F", "#AEC7E8", "#FF1493", 
+                     "#00A6D6", "#7FC97F", "#BEAED4", "#FD8D3C", "#B15928", 
+                     "#E41A1C", "#377EB8", "#4DAF4A", "#984EA3", "#FF7F00", 
+                     "#A6CEE3", "#B2DF8A", "#FB9A99", "#F781BF", "#6A3D9A", 
                      "grey95", "white"), 
-                   c(1:30, "Unlabelled", "NA"))
-
+                   c(1:30, 0, 31:60, "Unlabelled", "NA"))
 
 # reading clustering performance metrics from benchmarking
-metrics <- readRDS("./data_outputs/benchmarkOut/clustering_metrics.Rds")
-
+metrics <- readRDS("./data_outputs/benchmarkOut/clustering_metrics_update.Rds")
 
 # reading clustering outcome from benchmarking
-clustDF <- readRDS("./data_outputs/benchmarkOut/BenchDF.Rds")
-
-# mouse embryo dataset clusters
-clustDF_me <- clustDF[clustDF$Dataset == "ME", ]
-
-# breast cancer dataset clusters
-clustDF_br <- clustDF[clustDF$Dataset == "BR", ]
-
-# lung cancer dataset clusters
-clustDF_lc <- clustDF[clustDF$Dataset == "LC", ]
-
-# mouse hypothalamus dataset clusters
-clustDF_mh <- clustDF[clustDF$Dataset == "MH", ]
-
+clustDF_me <- readRDS("./data_outputs/benchmarkOut/BenchDF_me_update.Rds")
+clustDF_br <- readRDS("./data_outputs/benchmarkOut/BenchDF_br_update.Rds")
+clustDF_lc <- readRDS("./data_outputs/benchmarkOut/BenchDF_lc_update.Rds")
+clustDF_lc$Sample <- factor(clustDF_lc$Sample, 
+                            levels = c("Lung5_Rep1", "Lung5_Rep2", "Lung5_Rep3",
+                                       "Lung6", "Lung9_Rep1", "Lung9_Rep2",
+                                       "Lung12", "Lung13"))
+clustDF_mh <- readRDS("./data_outputs/benchmarkOut/BenchDF_mh_update.Rds")
+clustDF_oc <- readRDS("./data_outputs/benchmarkOut/BenchDF_oc.Rds")
+clustDF_coad <- readRDS("./data_outputs/benchmarkOut/BenchDF_coad.Rds")
 ```
 
 ```{r}
@@ -194,7 +242,7 @@ ari_label <- function(metrics, colName) {
 }
 ```
 
-## 2-5 ClustSIGNAL
+## 4-7 ClustSIGNAL
 
 ```{r}
 #### SeqFISH mouse embryo
@@ -202,7 +250,9 @@ ari_label <- function(metrics, colName) {
 me_cSIGNAL <- ggplot(clustDF_me, aes(x = x, y = -y, color = ClustSIGNAL)) +
   geom_scattermore(pointsize = 2.5) +
   facet_wrap(~Sample, scales = "free", 
-             labeller = labeller(Sample = ari_label(metrics, "ClustSIGNAL_ari"))) +
+             labeller = 
+               labeller(Sample = ari_label(metrics[metrics$Dataset == "ME", ],
+                                           "ClustSIGNAL_ari"))) +
   scale_color_manual(values = colors) +
   guides(colour = guide_legend(override.aes = list(size = 5))) +
   labs(color = "ClustSIGNAL") +
@@ -216,13 +266,14 @@ me_cSIGNAL <- ggplot(clustDF_me, aes(x = x, y = -y, color = ClustSIGNAL)) +
         legend.title = element_text(size = 14),
         legend.text = element_text(size = 12))
 
-
 #### Xenium breast cancer
 
 br_cSIGNAL <- ggplot(clustDF_br, aes(x = x, y = -y, color = ClustSIGNAL)) +
   geom_scattermore(pointsize = 1.5) +
   facet_wrap(~Sample, scales = "free", ncol = 1, 
-             labeller = labeller(Sample = ari_label(metrics, "ClustSIGNAL_ari"))) +
+             labeller = 
+               labeller(Sample = ari_label(metrics[metrics$Dataset == "BR", ],
+                                           "ClustSIGNAL_ari"))) +
   scale_color_manual(values = colors) +
   guides(colour = guide_legend(override.aes = list(size = 5))) +
   labs(color = "ClustSIGNAL") +
@@ -242,7 +293,9 @@ br_cSIGNAL <- ggplot(clustDF_br, aes(x = x, y = -y, color = ClustSIGNAL)) +
 lc_cSIGNAL <- ggplot(clustDF_lc, aes(x = x, y = -y, color = ClustSIGNAL)) +
   geom_scattermore(pointsize = 1.5) +
   facet_wrap(~Sample, scales = "free", ncol = 3,
-             labeller = labeller(Sample = ari_label(metrics, "ClustSIGNAL_ari"))) +
+             labeller = 
+               labeller(Sample = ari_label(metrics[metrics$Dataset == "LC", ],
+                                           "ClustSIGNAL_ari"))) +
   scale_color_manual(values = colors) +
   guides(colour = guide_legend(override.aes = list(size = 5))) +
   labs(color = "ClustSIGNAL") +
@@ -262,7 +315,9 @@ lc_cSIGNAL <- ggplot(clustDF_lc, aes(x = x, y = -y, color = ClustSIGNAL)) +
 mh_cSIGNAL <- ggplot(clustDF_mh, aes(x = x, y = -y, color = ClustSIGNAL)) +
   geom_scattermore(pointsize = 4) +
   facet_wrap(~Sample, scales = "free", ncol = 12, 
-             labeller = labeller(Sample = ari_label(metrics, "ClustSIGNAL_ari"))) +
+             labeller = 
+               labeller(Sample = ari_label(metrics[metrics$Dataset == "MH", ],
+                                           "ClustSIGNAL_ari"))) +
   scale_color_manual(values = colors) +
   guides(colour = guide_legend(override.aes = list(size = 5), ncol = 1)) +
   labs(color = "ClustSIGNAL") +
@@ -277,7 +332,7 @@ mh_cSIGNAL <- ggplot(clustDF_mh, aes(x = x, y = -y, color = ClustSIGNAL)) +
         legend.text = element_text(size = 12))
 ```
 
-## 6-9 BANKSY
+## 8-11 BANKSY
 
 ```{r}
 #### SeqFISH mouse embryo
@@ -285,7 +340,9 @@ mh_cSIGNAL <- ggplot(clustDF_mh, aes(x = x, y = -y, color = ClustSIGNAL)) +
 me_banksy <- ggplot(clustDF_me, aes(x = x, y = -y, color = BANKSY)) +
   geom_scattermore(pointsize = 2.5) +
   facet_wrap(~Sample, scales = "free",
-             labeller = labeller(Sample = ari_label(metrics, "BANKSY_ari"))) +
+             labeller = 
+               labeller(Sample = ari_label(metrics[metrics$Dataset == "ME", ],
+                                           "BANKSY_ari"))) +
   scale_color_manual(values = colors) +
   guides(colour = guide_legend(override.aes = list(size = 5), ncol = 3)) +
   labs(color = "BANKSY") +
@@ -305,7 +362,9 @@ me_banksy <- ggplot(clustDF_me, aes(x = x, y = -y, color = BANKSY)) +
 br_banksy <- ggplot(clustDF_br, aes(x = x, y = -y, color = BANKSY)) +
   geom_scattermore(pointsize = 1.5) +
   facet_wrap(~Sample, scales = "free", ncol = 1, 
-             labeller = labeller(Sample = ari_label(metrics, "BANKSY_ari"))) +
+             labeller = 
+               labeller(Sample = ari_label(metrics[metrics$Dataset == "BR", ],
+                                           "BANKSY_ari"))) +
   scale_color_manual(values = colors) +
   guides(colour = guide_legend(override.aes = list(size = 5))) +
   labs(color = "BANKSY") +
@@ -319,12 +378,15 @@ br_banksy <- ggplot(clustDF_br, aes(x = x, y = -y, color = BANKSY)) +
         legend.title = element_text(size = 14),
         legend.text = element_text(size = 12))
 
+
 #### CosMx lung cancer
 
 lc_banksy <- ggplot(clustDF_lc, aes(x = x, y = -y, color = BANKSY)) +
   geom_scattermore(pointsize = 1.5) +
   facet_wrap(~Sample, scales = "free", ncol = 3,
-             labeller = labeller(Sample = ari_label(metrics, "BANKSY_ari"))) +
+             labeller = 
+               labeller(Sample = ari_label(metrics[metrics$Dataset == "LC", ],
+                                           "BANKSY_ari"))) +
   scale_color_manual(values = colors) +
   guides(colour = guide_legend(override.aes = list(size = 5))) +
   labs(color = "BANKSY") +
@@ -344,7 +406,9 @@ lc_banksy <- ggplot(clustDF_lc, aes(x = x, y = -y, color = BANKSY)) +
 mh_banksy <- ggplot(clustDF_mh, aes(x = x, y = -y, color = BANKSY)) +
   geom_scattermore(pointsize = 4) +
   facet_wrap(~Sample, scales = "free", ncol = 12, 
-             labeller = labeller(Sample = ari_label(metrics, "BANKSY_ari"))) +
+             labeller = 
+               labeller(Sample = ari_label(metrics[metrics$Dataset == "MH", ],
+                                           "BANKSY_ari"))) +
   scale_color_manual(values = colors) +
   guides(colour = guide_legend(override.aes = list(size = 5), ncol = 1)) +
   labs(color = "BANKSY") +
@@ -359,7 +423,7 @@ mh_banksy <- ggplot(clustDF_mh, aes(x = x, y = -y, color = BANKSY)) +
         legend.text = element_text(size = 12))
 ```
 
-## 10-11 BASS
+## 12-15 BASS
 
 ```{r}
 #### SeqFISH mouse embryo
@@ -367,7 +431,53 @@ mh_banksy <- ggplot(clustDF_mh, aes(x = x, y = -y, color = BANKSY)) +
 me_bass <- ggplot(clustDF_me, aes(x = x, y = -y, color = BASS)) +
   geom_scattermore(pointsize = 2.5) +
   facet_wrap(~Sample, scales = "free",
-             labeller = labeller(Sample = ari_label(metrics, "BASS_ari"))) +
+             labeller = 
+               labeller(Sample = ari_label(metrics[metrics$Dataset == "ME", ],
+                                           "BASS_ari"))) +
+  scale_color_manual(values = colors) +
+  guides(colour = guide_legend(override.aes = list(size = 5))) +
+  labs(color = "BASS") +
+  theme_classic() +
+  theme(axis.text = element_blank(),
+        axis.title = element_blank(),
+        axis.line = element_blank(),
+        axis.ticks = element_blank(),
+        strip.text = element_text(size = 14),
+        strip.background = element_blank(),
+        legend.title = element_text(size = 14),
+        legend.text = element_text(size = 12))
+
+
+#### Xenium breast cancer
+
+br_bass <- ggplot(clustDF_br, aes(x = x, y = -y, color = BASS)) +
+  geom_scattermore(pointsize = 1.5) +
+  facet_wrap(~Sample, scales = "free", ncol = 1, 
+             labeller = 
+               labeller(Sample = ari_label(metrics[metrics$Dataset == "BR", ],
+                                           "BASS_ari"))) +
+  scale_color_manual(values = colors) +
+  guides(colour = guide_legend(override.aes = list(size = 5))) +
+  labs(color = "BASS") +
+  theme_classic() +
+  theme(axis.text = element_blank(),
+        axis.title = element_blank(),
+        axis.line = element_blank(),
+        axis.ticks = element_blank(),
+        strip.text = element_text(size = 14),
+        strip.background = element_blank(),
+        legend.title = element_text(size = 14),
+        legend.text = element_text(size = 12))
+
+
+#### CosMx lung cancer
+
+lc_bass <- ggplot(clustDF_lc, aes(x = x, y = -y, color = BASS)) +
+  geom_scattermore(pointsize = 1.5) +
+  facet_wrap(~Sample, scales = "free", ncol = 3,
+             labeller = 
+               labeller(Sample = ari_label(metrics[metrics$Dataset == "LC", ],
+                                           "BASS_ari"))) +
   scale_color_manual(values = colors) +
   guides(colour = guide_legend(override.aes = list(size = 5))) +
   labs(color = "BASS") +
@@ -387,7 +497,9 @@ me_bass <- ggplot(clustDF_me, aes(x = x, y = -y, color = BASS)) +
 mh_bass <- ggplot(clustDF_mh, aes(x = x, y = -y, color = BASS)) +
   geom_scattermore(pointsize = 4) +
   facet_wrap(~Sample, scales = "free", ncol = 12, 
-             labeller = labeller(Sample = ari_label(metrics, "BASS_ari"))) +
+             labeller = 
+               labeller(Sample = ari_label(metrics[metrics$Dataset == "MH", ],
+                                           "BASS_ari"))) +
   scale_color_manual(values = colors) +
   guides(colour = guide_legend(override.aes = list(size = 5))) +
   labs(color = "BASS") +
@@ -402,15 +514,17 @@ mh_bass <- ggplot(clustDF_mh, aes(x = x, y = -y, color = BASS)) +
         legend.text = element_text(size = 12))
 ```
 
-## 12-13 SpatialPCA
+## 16-17 SpatialPCA
 
 ```{r}
 #### SeqFISH mouse embryo
 
-sp_sPCA <- ggplot(clustDF_me, aes(x = x, y = -y, color = SpatialPCA)) +
+me_sPCA <- ggplot(clustDF_me, aes(x = x, y = -y, color = SpatialPCA)) +
   geom_scattermore(pointsize = 2.5) +
   facet_wrap(~Sample, scales = "free",
-             labeller = labeller(Sample = ari_label(metrics, "SpatialPCA_ari"))) +
+             labeller = 
+               labeller(Sample = ari_label(metrics[metrics$Dataset == "ME", ],
+                                           "SpatialPCA_ari"))) +
   scale_color_manual(values = colors) +
   guides(colour = guide_legend(override.aes = list(size = 5))) +
   labs(color = "SpatialPCA") +
@@ -427,7 +541,7 @@ sp_sPCA <- ggplot(clustDF_me, aes(x = x, y = -y, color = SpatialPCA)) +
 
 #### MERFISH mouse hypothalamus
 
-sp_sPCA <- ggplot(clustDF_mh, aes(x = x, y = -y, color = SpatialPCA)) +
+mh_sPCA <- ggplot(clustDF_mh, aes(x = x, y = -y, color = SpatialPCA)) +
   geom_scattermore(pointsize = 4) +
   facet_wrap(~Sample, scales = "free", ncol = 12, 
              labeller = labeller(Sample = ari_label(metrics, "SpatialPCA_ari"))) +
@@ -445,43 +559,299 @@ sp_sPCA <- ggplot(clustDF_mh, aes(x = x, y = -y, color = SpatialPCA)) +
         legend.text = element_text(size = 12))
 ```
 
-# Suppl Figs. 14
+## 18-21 SpaGCN
 
 ```{r}
-# reading computing performance metrics from benchmarking
-all_resources <- readRDS("./data_outputs/benchmarkOut/compute_metrics.Rds")
+#### SeqFISH mouse embryo
 
-all_resPlot <- all_resources %>%
-  ggplot(aes(x = Elapsed_Time_sec/3600, y = Peak_RAM_Used_MiB/1000, 
-             shape = Method, colour = avg_ari, size = Cells/1000)) +
-  geom_point() +
-  scale_color_continuous(low = "black", high = "red", 
-                         limits = c(min(all_resources$avg_ari),
-                                    max(all_resources$avg_ari))) +
-  scale_shape_manual(values = c("ClustSIGNAL" = 18, "Banksy" = 19, 
-                                "BASS" = 17, "SpatialPCA" = 15)) +
-  labs(x = "Run time (hr)", y = "Memory usage (Gb)", colour = "Mean ARI",
-       shape = "Method", size = "Cells \n(in thousands)") +
-  scale_size_continuous(range = c(3, 10)) + 
-  guides(shape = guide_legend(override.aes = list(size = 5))) +
+me_spagcn <- ggplot(clustDF_me, aes(x = x, y = -y, color = SpaGCN)) +
+  geom_scattermore(pointsize = 2.5) +
+  facet_wrap(~Sample, scales = "free", 
+             labeller = 
+               labeller(Sample = ari_label(metrics[metrics$Dataset == "ME", ],
+                                           "SpaGCN_ari"))) +
+  scale_color_manual(values = colors) +
+  guides(colour = guide_legend(override.aes = list(size = 5))) +
+  labs(color = "SpaGCN") +
+  theme_classic() +
+  theme(axis.text = element_blank(),
+        axis.title = element_blank(),
+        axis.line = element_blank(),
+        axis.ticks = element_blank(),
+        strip.text = element_text(size = 14),
+        strip.background = element_blank(),
+        legend.title = element_text(size = 14),
+        legend.text = element_text(size = 12))
+
+#### Xenium breast cancer
+
+br_spagcn <- ggplot(clustDF_br, aes(x = x, y = -y, color = SpaGCN)) +
+  geom_scattermore(pointsize = 1.5) +
+  facet_wrap(~Sample, scales = "free", ncol = 1, 
+             labeller = 
+               labeller(Sample = ari_label(metrics[metrics$Dataset == "BR", ],
+                                           "SpaGCN_ari"))) +
+  scale_color_manual(values = colors) +
+  guides(colour = guide_legend(override.aes = list(size = 5))) +
+  labs(color = "SpaGCN") +
+  theme_classic() +
+  theme(axis.text = element_blank(),
+        axis.title = element_blank(),
+        axis.line = element_blank(),
+        axis.ticks = element_blank(),
+        strip.text = element_text(size = 14),
+        strip.background = element_blank(),
+        legend.title = element_text(size = 14),
+        legend.text = element_text(size = 12))
+
+
+#### CosMx lung cancer
+
+lc_spagcn <- ggplot(clustDF_lc, aes(x = x, y = -y, color = SpaGCN)) +
+  geom_scattermore(pointsize = 1.5) +
+  facet_wrap(~Sample, scales = "free", ncol = 3,
+             labeller = 
+               labeller(Sample = ari_label(metrics[metrics$Dataset == "LC", ],
+                                           "SpaGCN_ari"))) +
+  scale_color_manual(values = colors) +
+  guides(colour = guide_legend(override.aes = list(size = 5))) +
+  labs(color = "SpaGCN") +
+  theme_classic() +
+  theme(axis.text = element_blank(),
+        axis.title = element_blank(),
+        axis.line = element_blank(),
+        axis.ticks = element_blank(),
+        strip.text = element_text(size = 14),
+        strip.background = element_blank(),
+        legend.title = element_text(size = 14),
+        legend.text = element_text(size = 12))
+
+
+#### MERFISH mouse hypothalamus
+
+mh_spagcn <- ggplot(clustDF_mh, aes(x = x, y = -y, color = SpaGCN)) +
+  geom_scattermore(pointsize = 4) +
+  facet_wrap(~Sample, scales = "free", ncol = 12, 
+             labeller = 
+               labeller(Sample = ari_label(metrics[metrics$Dataset == "MH", ],
+                                           "SpaGCN_ari"))) +
+  scale_color_manual(values = colors) +
+  guides(colour = guide_legend(override.aes = list(size = 5), ncol = 1)) +
+  labs(color = "SpaGCN") +
+  theme_classic() +
+  theme(axis.text = element_blank(),
+        axis.title = element_blank(),
+        axis.line = element_blank(),
+        axis.ticks = element_blank(),
+        strip.text = element_text(size = 10),
+        strip.background = element_blank(),
+        legend.title = element_text(size = 14),
+        legend.text = element_text(size = 12))
+```
+
+## 22-25 STAGATE
+
+```{r}
+#### SeqFISH mouse embryo
+
+me_stagate <- ggplot(clustDF_me, aes(x = x, y = -y, color = STAGATE)) +
+  geom_scattermore(pointsize = 2.5) +
+  facet_wrap(~Sample, scales = "free", 
+             labeller = 
+               labeller(Sample = ari_label(metrics[metrics$Dataset == "ME", ],
+                                           "STAGATE_ari"))) +
+  scale_color_manual(values = colors) +
+  guides(colour = guide_legend(override.aes = list(size = 5))) +
+  labs(color = "STAGATE") +
+  theme_classic() +
+  theme(axis.text = element_blank(),
+        axis.title = element_blank(),
+        axis.line = element_blank(),
+        axis.ticks = element_blank(),
+        strip.text = element_text(size = 14),
+        strip.background = element_blank(),
+        legend.title = element_text(size = 14),
+        legend.text = element_text(size = 12))
+
+
+#### Xenium breast cancer
+
+br_stagate <- ggplot(clustDF_br, aes(x = x, y = -y, color = STAGATE)) +
+  geom_scattermore(pointsize = 1.5) +
+  facet_wrap(~Sample, scales = "free", ncol = 1, 
+             labeller = 
+               labeller(Sample = ari_label(metrics[metrics$Dataset == "BR", ],
+                                           "STAGATE_ari"))) +
+  scale_color_manual(values = colors) +
+  guides(colour = guide_legend(override.aes = list(size = 5))) +
+  labs(color = "STAGATE") +
+  theme_classic() +
+  theme(axis.text = element_blank(),
+        axis.title = element_blank(),
+        axis.line = element_blank(),
+        axis.ticks = element_blank(),
+        strip.text = element_text(size = 14),
+        strip.background = element_blank(),
+        legend.title = element_text(size = 14),
+        legend.text = element_text(size = 12))
+
+
+#### CosMx lung cancer
+
+lc_stagate <- ggplot(clustDF_lc, aes(x = x, y = -y, color = STAGATE)) +
+  geom_scattermore(pointsize = 1.5) +
+  facet_wrap(~Sample, scales = "free", ncol = 3,
+             labeller = 
+               labeller(Sample = ari_label(metrics[metrics$Dataset == "LC", ],
+                                           "STAGATE_ari"))) +
+  scale_color_manual(values = colors) +
+  guides(colour = guide_legend(override.aes = list(size = 5))) +
+  labs(color = "STAGATE") +
+  theme_classic() +
+  theme(axis.text = element_blank(),
+        axis.title = element_blank(),
+        axis.line = element_blank(),
+        axis.ticks = element_blank(),
+        strip.text = element_text(size = 14),
+        strip.background = element_blank(),
+        legend.title = element_text(size = 14),
+        legend.text = element_text(size = 12))
+
+
+#### MERFISH mouse hypothalamus
+
+mh_stagate <- ggplot(clustDF_mh, aes(x = x, y = -y, color = STAGATE)) +
+  geom_scattermore(pointsize = 4) +
+  facet_wrap(~Sample, scales = "free", ncol = 12, 
+             labeller = 
+               labeller(Sample = ari_label(metrics[metrics$Dataset == "MH", ],
+                                           "STAGATE_ari"))) +
+  scale_color_manual(values = colors) +
+  guides(colour = guide_legend(override.aes = list(size = 5), ncol = 1)) +
+  labs(color = "STAGATE") +
+  theme_classic() +
+  theme(axis.text = element_blank(),
+        axis.title = element_blank(),
+        axis.line = element_blank(),
+        axis.ticks = element_blank(),
+        strip.text = element_text(size = 10),
+        strip.background = element_blank(),
+        legend.title = element_text(size = 14),
+        legend.text = element_text(size = 12))
+```
+
+## 26 GraphST
+
+```{r}
+#### SeqFISH mouse embryo
+
+me_graphst <- ggplot(clustDF_me, aes(x = x, y = -y, color = GraphST)) +
+  geom_scattermore(pointsize = 2.5) +
+  facet_wrap(~Sample, scales = "free", 
+             labeller = 
+               labeller(Sample = ari_label(metrics[metrics$Dataset == "ME", ],
+                                           "GraphST_ari"))) +
+  scale_color_manual(values = colors) +
+  guides(colour = guide_legend(override.aes = list(size = 5))) +
+  labs(color = "GraphST") +
+  theme_classic() +
+  theme(axis.text = element_blank(),
+        axis.title = element_blank(),
+        axis.line = element_blank(),
+        axis.ticks = element_blank(),
+        strip.text = element_text(size = 14),
+        strip.background = element_blank(),
+        legend.title = element_text(size = 14),
+        legend.text = element_text(size = 12))
+```
+
+
+
+# Suppl Figs. 28
+
+```{r}
+# Multi-sample analysis with and without Harmony or spatial alignment
+
+# ClustSIGNAL applied to embryo samples without spatial alignment
+spe_me <- readRDS("./data_outputs/benchmarkOut/spe_me_cSIGNAL.Rds")
+# ClustSIGNAL applied to embryo samples with PASTE spatial alignment
+spe_me_aligned <- 
+  readRDS("./data_outputs/benchmarkOut/spe_me_PASTE_cSIGNAL.Rds")
+
+# GraphST applied to embryo samples without spatial alignment
+me_graphst <- read.csv("./data_outputs/benchmarkOut/graphst_me.csv")
+# GraphST applied to embryo samples with PASTE spatial alignment
+me_graphst_aligned <- read.csv("./data_outputs/benchmarkOut/paste_graphst_me.csv")
+
+# ClustSIGNAL applied to lung cancer samples without batch correction
+spe_lc <- readRDS("./data_outputs/benchmarkOut/spe_lc_cSIGNAL.Rds")
+# ClustSIGNAL applied to lung cancer samples with Harmony batch correction
+spe_lc_batch <- readRDS("./data_outputs/benchmarkOut/spe_lc_cSIGNAL_batch.Rds")
+
+labels_df_me <- data.frame(cells = spe_me$uniqueID,
+                           samples = spe_me$embryo,
+                           x = spatialCoords(spe_me)[, 1],
+                           y = spatialCoords(spe_me)[, 2],
+                           Annotation = spe_me$celltype_mapped_refined,
+                           ClustSIGNAL = spe_me$ClustSIGNAL,
+                           paste_ClustSIGNAL = spe_me_aligned$ClustSIGNAL,
+                           GraphST = 
+                             me_graphst$louvain[match(spe_me$uniqueID,
+                                                      me_graphst$barcode)],
+                           paste_GraphST =
+                             me_graphst_aligned$louvain[match(spe_me$uniqueID,
+                                                          me_graphst_aligned$cell_id)])
+
+labels_df_lc <- data.frame(cells = spe_lc$cell_ID,
+                           samples = spe_lc$Run_Tissue_name,
+                           x = spatialCoords(spe_lc)[, 1],
+                           y = spatialCoords(spe_lc)[, 2],
+                           Annotation = spe_lc$cell_type,
+                           ClustSIGNAL = spe_lc$ClustSIGNAL,
+                           harmony_ClustSIGNAL = spe_lc_batch$ClustSIGNAL)
+                           
+ari_df_me <- labels_df_me %>%
+  group_by(samples) %>%
+  summarise(ClustSIGNAL_ME = ARI(Annotation, ClustSIGNAL),
+            paste_ClustSIGNAL_ME = ARI(Annotation, paste_ClustSIGNAL),
+            GraphST_ME = ARI(Annotation, factor(GraphST)),
+            paste_GraphST_ME = ARI(Annotation, factor(paste_GraphST))) %>%
+  reshape2::melt()
+
+ari_df_lc <- labels_df_lc %>%
+  group_by(samples) %>%
+  summarise(ClustSIGNAL_LC = ARI(factor(Annotation), ClustSIGNAL),
+            harmony_ClustSIGNAL_LC = ARI(factor(Annotation),
+                                          harmony_ClustSIGNAL)) %>%
+  reshape2::melt()
+
+ari_plot <- rbind(ari_df_me, ari_df_lc) %>%
+  mutate(Integration = ifelse(grepl("^(paste|harmony)", variable), "Yes", 
+                              "No")) %>%
+  ggplot(aes(x = variable, y = value, fill = Integration)) +
+  geom_boxplot(alpha = 0.5) +
+  labs(y = "ARI") +
+  scale_fill_manual(values = c("Yes" = "grey20", "No" = "grey90")) +
   theme_classic() +
   theme(axis.text = element_text(size = 12),
         axis.title = element_text(size = 14),
-        legend.text = element_text(size = 12),
-        legend.title = element_text(size = 14))
+        axis.title.x = element_blank(),
+        axis.text.x = element_text(angle = 45, vjust = 1, hjust = 1),
+        legend.title = element_text(size = 14),
+        legend.text = element_text(size = 12))
 ```
 
-# Suppl Figs. 15
+
+
+# Suppl Figs. 29
 
 ```{r}
 # reading spe object with ClustSIGNAL clusters
 spe_me <- readRDS("./data_outputs/benchmarkOut/spe_me_cSIGNAL.Rds")
 
-guttube_clusters <- c(4, 14)
-
-neural_clusters <- c(20, 22)
-
-spinalcord_clusters <- c(3, 21)
+guttube_clusters <- c(17, 22)
+neuralcrest_clusters <- c(14, 21)
+spinalcord_clusters <- c(9, 19)
 ```
 
 ```{r}
@@ -596,14 +966,14 @@ crest_annot <- plotReducedDim(spe_me, dimred = "spatial",
         legend.title = element_text(size = 14))
 
 # spatial plots highlighting Neural crest clusters
-clustToplot <- ifelse(spe_me$ClustSIGNAL %in% neural_clusters, 
+clustToplot <- ifelse(spe_me$ClustSIGNAL %in% neuralcrest_clusters, 
                       spe_me$ClustSIGNAL, "Others")
 crest_clust <- plotReducedDim(spe_me, dimred = "spatial", 
                               color_by = I(clustToplot), point_size = 3, 
                               point_alpha = 1, scattermore = TRUE) +
   facet_wrap(~spe_me$embryo, scales = "free") +
   scale_color_manual(values = setNames(c("grey95", "#B51D8D", "#65A83E"), 
-                                       c("Others", neural_clusters))) +
+                                       c("Others", neuralcrest_clusters))) +
   guides(colour = guide_legend(override.aes = list(size = 5))) +
   labs(color = "Clusters") +
   theme_classic() +
@@ -623,7 +993,7 @@ comb_crest_plot <- crest_annot / crest_clust + plot_layout(guides = "collect")
 ```{r}
 #### panel d - top markers of Neural crest clusters
 
-spe_me_sub <- spe_me[, spe_me$ClustSIGNAL %in% neural_clusters]
+spe_me_sub <- spe_me[, spe_me$ClustSIGNAL %in% neuralcrest_clusters]
 markers <- findMarkers(spe_me_sub, test.type = "t", 
                        groups = as.character(spe_me_sub$ClustSIGNAL))
 
@@ -661,7 +1031,7 @@ markerPlot_neural <- summary_data %>%
 ```
 
 ```{r}
-#### panel c - spatial plots of Spinal cord region and clusters
+#### panel e - spatial plots of Spinal cord region and clusters
 
 # spatial plots highlighting Spinal cord region
 annotToplot <- ifelse(spe_me$celltype_mapped_refined == "Spinal cord",
@@ -704,10 +1074,13 @@ spinal_clust <- plotReducedDim(spe_me, dimred = "spatial",
         strip.background = element_blank(),
         legend.text = element_text(size = 12),
         legend.title = element_text(size = 14))
+
+# combining spatial plots
+comb_spinal_plot <- spinal_annot / spinal_clust + plot_layout(guides = "collect")
 ```
 
 ```{r}
-#### panel d - top markers of Spinal cord clusters
+#### panel f - top markers of Spinal cord clusters
 
 spe_me_sub <- spe_me[, spe_me$ClustSIGNAL %in% spinalcord_clusters]
 markers <- findMarkers(spe_me_sub, test.type = "t", 
@@ -745,48 +1118,25 @@ markerPlot_spinal <- summary_data %>%
         legend.text = element_text(size = 12)) 
 ```
 
-# Suppl Figs. 16-17
+# Suppl Figs. 30-31
 
 ```{r}
 # reading spe object with ClustSIGNAL clusters
 spe_mh <- readRDS("./data_outputs/benchmarkOut/spe_mh_cSIGNAL.Rds")
 
 # clusters associated with inhibitory and excitatory neurons
-inhibitory_clusters <- c(8, 3, 4, 9)
-excitatory_clusters <- c(14, 11, 5)
+inhibitory_clusters <- c(5, 6, 8)
+excitatory_clusters <- c(3, 10)
 
 # colors
-inhib_colors <- setNames(c("#9DD84A", "#9e6762", "#E1C239", "#ff891c", "grey95"), 
+inhib_colors <- setNames(c("#9DD84A", "#9e6762", "#ff891c", "grey95"), 
                          c(inhibitory_clusters, "Others"))
-excit_colors <- setNames(c("#532C8A", "#B51D8D", "#139992", "grey95"), 
+excit_colors <- setNames(c("#B51D8D", "#139992", "grey95"), 
                          c(excitatory_clusters, "Others"))
 ```
 
 ```{r}
-#### Suppl Fig. 16 - excitatory neurons
-
-clustToplot_excit <- ifelse(spe_mh$ClustSIGNAL %in% excitatory_clusters, 
-                            spe_mh$ClustSIGNAL, "Others")
-excit_clust <- plotReducedDim(spe_mh, dimred = "spatial", 
-                              color_by = I(clustToplot_excit), point_size = 4, 
-                              point_alpha = 1, scattermore = TRUE) +
-  facet_wrap(~spe_mh$samples, scales = "free", ncol = 12) +
-  scale_color_manual(values = colors) +
-  guides(colour = guide_legend(override.aes = list(size = 5))) +
-  labs(color = "Excitatory\nclusters") +
-  theme_classic() +
-  theme(axis.text = element_blank(),
-        axis.title = element_blank(),
-        axis.ticks = element_blank(),
-        axis.line = element_blank(),
-        strip.text = element_text(size = 10),
-        strip.background = element_blank(),
-        legend.text = element_text(size = 12),
-        legend.title = element_text(size = 14))
-```
-
-```{r}
-#### Suppl Fig. 16 - inhibitory neurons 
+#### Suppl Fig. 37 - inhibitory neurons 
 
 clustToplot_inhib <- ifelse(spe_mh$ClustSIGNAL %in% inhibitory_clusters, 
                             spe_mh$ClustSIGNAL, "Others")
@@ -794,7 +1144,7 @@ inhib_clust <- plotReducedDim(spe_mh, dimred = "spatial",
                               color_by = I(clustToplot_inhib), point_size = 4, 
                               point_alpha = 1, scattermore = TRUE) +
   facet_wrap(~spe_mh$samples, scales = "free", ncol = 12) +
-  scale_color_manual(values = colors) +
+  scale_color_manual(values = inhib_colors) +
   guides(colour = guide_legend(override.aes = list(size = 5))) +
   labs(color = "Inhibitory\nclusters") +
   theme_classic() +
@@ -808,15 +1158,50 @@ inhib_clust <- plotReducedDim(spe_mh, dimred = "spatial",
         legend.title = element_text(size = 14))
 ```
 
-# Suppl Fig. 18
+```{r}
+#### Suppl Fig. 38 - excitatory neurons
+
+clustToplot_excit <- ifelse(spe_mh$ClustSIGNAL %in% excitatory_clusters, 
+                            spe_mh$ClustSIGNAL, "Others")
+excit_clust <- plotReducedDim(spe_mh, dimred = "spatial", 
+                              color_by = I(clustToplot_excit), point_size = 4, 
+                              point_alpha = 1, scattermore = TRUE) +
+  facet_wrap(~spe_mh$samples, scales = "free", ncol = 12) +
+  scale_color_manual(values = excit_colors) +
+  guides(colour = guide_legend(override.aes = list(size = 5))) +
+  labs(color = "Excitatory\nclusters") +
+  theme_classic() +
+  theme(axis.text = element_blank(),
+        axis.title = element_blank(),
+        axis.ticks = element_blank(),
+        axis.line = element_blank(),
+        strip.text = element_text(size = 10),
+        strip.background = element_blank(),
+        legend.text = element_text(size = 12),
+        legend.title = element_text(size = 14))
+```
+
+
+
+# Suppl Fig. 32
 
 ```{r}
 # reading spe object with ClustSIGNAL clusters
 spe_br <- readRDS("./data_outputs/benchmarkOut/spe_br_cSIGNAL.Rds")
 
-invasive_clusters <- c(13, 2, 14)
+colors_annots <- c("#635547", "#8EC792", "#9e6762", "#FACB12", "#3F84AA", 
+                   "#0F4A9C", "#ff891c", "#EF5A9D", "#C594BF", "#532C8A", 
+                   "#139992", "#65A83E", "#8DB5CE", "#005579", "#C9EBFB", 
+                   "#B51D8D", "#8870ad", "#cc7818", "#DFCDE4")
 
-dcis_clusters <- c(12, 9, 15)
+colors <- setNames(c("#635547", "#0F4A9C", "#ff891c", "#3F84AA", "#C594BF",
+                     "#9e6762", "#FACB12", "#65A83E", "#EF5A9D", "#532C8A", 
+                     "#139992", "#8EC792", "#005579"), 
+                   c(1:13))
+
+invasive_clusters <- c(3, 2, 9)
+
+dcis_clusters <- c(1, 7)
 ```
 
 ```{r}
@@ -826,7 +1211,7 @@ dcis_clusters <- c(12, 9, 15)
 br_annot <- plotReducedDim(spe_br, dimred = "spatial", point_size = 1.5, 
                            color_by = "celltype", point_alpha = 1, 
                            scattermore = TRUE) +
-  scale_color_manual(values = colors) +
+  scale_color_manual(values = colors_annots) +
   facet_wrap(~spe_br$sample_id, scales = "free") +
   guides(colour = guide_legend(override.aes = list(size = 5), ncol = 3)) +
   labs(color = "Annotation") +
@@ -857,7 +1242,7 @@ br_clust <- plotReducedDim(spe_br, dimred = "spatial", point_size = 1.5,
         legend.text = element_text(size = 12),
         legend.title = element_text(size = 14))
 
-br_out <- br_annot / br_clust + plot_layout(guides = "collect")
+br_out <- br_annot / br_clust + plot_layout(guides = "collect") 
 ```
 
 ```{r}
@@ -872,7 +1257,7 @@ col_func <- colorRamp2(seq(min(cellMatrix_norm),
                            max(cellMatrix_norm), length = 3),
                        c("aliceblue", "#bb0c00", "darkred"))
 # ordering clusters
-column_ord <- c(3, 4, 13, 14, 2, 12, 15, 9, 11, 8, 7, 5, 6, 10, 1) |> as.character()
+column_ord <- c(3, 2, 9, 5, 10, 13, 6, 11, 1, 7, 8, 12, 4) |> as.character()
 Heatmap(cellMatrix_norm, name = "Proportion of\ncluster cells", col = col_func,
         border_gp = grid::gpar(col = "black", lty = 2),
         rect_gp = grid::gpar(col = "white", lwd = 2),
@@ -918,7 +1303,7 @@ invasive_clust <- plotReducedDim(spe_br, dimred = "spatial",
                                  color_by = I(clustToplot), point_size = 1.5, 
                                  point_alpha = 1, scattermore = TRUE) +
   facet_wrap(~spe_br$sample_id, scales = "free") +
-  scale_color_manual(values = setNames(c("grey95", "#B51D8D", "#65A83E", "#0F4A9C"), 
+  scale_color_manual(values = setNames(c("grey95", "#65A83E", "#0F4A9C", "#B51D8D"), 
                                        c("Others", invasive_clusters))) +
   guides(colour = guide_legend(override.aes = list(size = 5))) +
   labs(color = "Clusters") +
@@ -972,13 +1357,15 @@ markerPlot_invasive <- summary_data %>%
         plot.title = element_text(size = 14),
         legend.title = element_text(size = 12),
         legend.text = element_text(size = 10)) 
+```
 
-
+```{r}
 #### panel e - expression plots of Invasive_Tumor cluster marker genes
 
 # removing genes with more global expression
-invasiveClust_genes <- setdiff(top_br_markers, c("GATA3", "SCD", "FASN", "FOXA1", 
-                                                 "ANKRD30A", "EPCAM", "BASP1"))
+invasiveClust_genes <- setdiff(top_br_markers, c("GATA3", "FOXA1", "EPCAM", 
+                                                 "FASN", "SCD", "ANKRD30A", 
+                                                 "BASP1"))
 
 spe_br_sub <- spe_br[rownames(spe_br) %in% invasiveClust_genes,]
 minCounts <- min(logcounts(spe_br_sub))
@@ -1015,8 +1402,8 @@ annotToplot <- ifelse(spe_br$celltype == "DCIS_1", "DCIS_1",
 dcis_annot <- plotReducedDim(spe_br, dimred = "spatial", 
                              color_by = I(annotToplot), point_size = 1.5, 
                              point_alpha = 1, scattermore = TRUE) +
-  scale_color_manual(values = c("Others" = "grey95", "DCIS_1" = "#139992",
-                                "DCIS_2" = "#354E23")) +
+  scale_color_manual(values = c("Others" = "grey95", "DCIS_1" = "#635547",
+                                "DCIS_2" = "#FACB12")) +
   facet_wrap(~spe_br$sample_id, scales = "free") +
   guides(colour = guide_legend(override.aes = list(size = 5))) +
   labs(color = "Annotation") +
@@ -1036,7 +1423,7 @@ dcis_clust <- plotReducedDim(spe_br, dimred = "spatial",
                              color_by = I(clustToplot), point_size = 1.5, 
                              point_alpha = 1, scattermore = TRUE) +
   facet_wrap(~spe_br$sample_id, scales = "free") +
-  scale_color_manual(values = setNames(c("grey95", "#B51D8D", "#65A83E", "#0F4A9C"),
+  scale_color_manual(values = setNames(c("grey95", "#FACB12", "#635547"),
                                        c("Others", dcis_clusters))) +
   guides(colour = guide_legend(override.aes = list(size = 5))) +
   labs(color = "Clusters") +
@@ -1054,7 +1441,7 @@ comb_dcis_plot <- dcis_annot / dcis_clust + plot_layout(guides = "collect")
 ```
 
 ```{r}
-#### panel d - top markers genes of DCIS clusters
+#### panel g - top markers genes of DCIS clusters
 
 spe_br_sub <- spe_br[, spe_br$ClustSIGNAL %in% dcis_clusters]
 markers <- findMarkers(spe_br_sub, test.type = "t", 
@@ -1092,13 +1479,13 @@ markerPlot_br <- summary_data %>%
         plot.title = element_text(size = 14),
         legend.title = element_text(size = 12),
         legend.text = element_text(size = 10)) 
+```
 
-
-#### panel e - expression plots of DCIS cluster marker genes
+```{r}
+#### panel h - expression plots of DCIS cluster marker genes
 
 # removing genes with more global expression
-dcisClust_genes <- setdiff(top_br_markers, c("CEACAM6", "KRT7", "GATA3", "CD9",
-                                             "TCIM", "ENAH"))
+dcisClust_genes <- setdiff(top_br_markers, c("CEACAM6", "GATA3", "CD9", "CCND1"))
 
 spe_br_sub <- spe_br[rownames(spe_br) %in% dcisClust_genes,]
 minCounts <- min(logcounts(spe_br_sub))
@@ -1136,6 +1523,18 @@ spe_br_sub <- spe_br[, spe_br$ClustSIGNAL %in% invasive_clusters]
 markers <- findMarkers(spe_br_sub, test.type = "t", 
                        groups = as.character(spe_br_sub$ClustSIGNAL))
 
+# cluster 3 plot
+sig_genes_3 <- rownames(markers[["3"]][markers[["3"]]$FDR < 0.05 & 
+                                         markers[["3"]]$summary.logFC > 0.2, ])
+go_enrich_3 <- enrichGO(gene = sig_genes_3,
+                        OrgDb = org.Hs.eg.db,
+                        keyType = "SYMBOL",
+                        ont = "BP",
+                        pAdjustMethod = "BH",
+                        pvalueCutoff  = 0.05,
+                        qvalueCutoff  = 0.05)
+# No significant enrichment of pathways
+
 # cluster 2 plot
 sig_genes_2 <- rownames(markers[["2"]][markers[["2"]]$FDR < 0.05 & 
                                          markers[["2"]]$summary.logFC > 0.2, ])
@@ -1146,40 +1545,13 @@ go_enrich_2 <- enrichGO(gene = sig_genes_2,
                         pAdjustMethod = "BH",
                         pvalueCutoff  = 0.05,
                         qvalueCutoff  = 0.05)
-ova2_plot <- ggplot(go_enrich_2[go_enrich_2$Count >= 5,],
+ova2_plot <- ggplot(go_enrich_2[go_enrich_2$Count >= 5,][1:20,],
                     aes(x = reorder(Description, p.adjust, decreasing = T),
                         y = -log10(p.adjust), fill = p.adjust)) +
   geom_bar(stat = "identity") +
   geom_text(aes(label = Count), hjust = 0) +
   coord_flip() +
-  scale_fill_gradient(low = "blue", high = "red",
-                      name = "Adjusted P-value") +
-  labs(y = "-Log10(Adjusted P-value)") +
-  theme_classic() +
-  theme(axis.text = element_text(size = 12),
-        axis.title.x = element_text(size = 14),
-        axis.title.y = element_blank(),
-        legend.title = element_text(size = 14),
-        legend.text = element_text(size = 12),
-        legend.key.height = unit(0.1, "cm"))
-
-# cluster 13 plot
-sig_genes_13 <- rownames(markers[["13"]][markers[["13"]]$FDR < 0.05 & 
-                                           markers[["13"]]$summary.logFC > 0.2, ])
-go_enrich_13 <- enrichGO(gene = sig_genes_13,
-                         OrgDb = org.Hs.eg.db,
-                         keyType = "SYMBOL",
-                         ont = "BP",
-                         pAdjustMethod = "BH",
-                         pvalueCutoff  = 0.05,
-                         qvalueCutoff  = 0.05)
-ova13_plot <- ggplot(go_enrich_13[go_enrich_13$Count >= 5,][1:20,],
-                     aes(x = reorder(Description, p.adjust, decreasing = T),
-                         y = -log10(p.adjust), fill = p.adjust)) +
-  geom_bar(stat = "identity") +
-  geom_text(aes(label = Count), hjust = 0) +
-  coord_flip() +
-  scale_fill_gradient(low = "blue", high = "red",
+  scale_fill_gradient(low = "#4c956c", high = "#fefee3",
                       name = "Adjusted\nP-value") +
   labs(y = "-Log10(Adjusted P-value)") +
   theme_classic() +
@@ -1190,23 +1562,23 @@ ova13_plot <- ggplot(go_enrich_13[go_enrich_13$Count >= 5,][1:20,],
         legend.text = element_text(size = 12),
         legend.key.height = unit(0.3, "cm"))
 
-# cluster 14 plot
-sig_genes_14 <- rownames(markers[["14"]][markers[["14"]]$FDR < 0.05 & 
-                                           markers[["14"]]$summary.logFC > 0.2, ])
-go_enrich_14 <- enrichGO(gene = sig_genes_14,
-                         OrgDb = org.Hs.eg.db,
-                         keyType = "SYMBOL",
-                         ont = "BP",
-                         pAdjustMethod = "BH",
-                         pvalueCutoff  = 0.05,
-                         qvalueCutoff  = 0.05)
-ova14_plot <- ggplot(go_enrich_14[go_enrich_14$Count >= 5,],
-                     aes(x = reorder(Description, p.adjust, decreasing = T),
-                         y = -log10(p.adjust), fill = p.adjust)) +
+# cluster 9 plot
+sig_genes_9 <- rownames(markers[["9"]][markers[["9"]]$FDR < 0.05 & 
+                                         markers[["9"]]$summary.logFC > 0.2, ])
+go_enrich_9 <- enrichGO(gene = sig_genes_9,
+                        OrgDb = org.Hs.eg.db,
+                        keyType = "SYMBOL",
+                        ont = "BP",
+                        pAdjustMethod = "BH",
+                        pvalueCutoff  = 0.05,
+                        qvalueCutoff  = 0.05)
+ova9_plot <- ggplot(go_enrich_9[go_enrich_9$Count >= 5,],
+                    aes(x = reorder(Description, p.adjust, decreasing = T),
+                        y = -log10(p.adjust), fill = p.adjust)) +
   geom_bar(stat = "identity") +
   geom_text(aes(label = Count), hjust = 0) +
   coord_flip() +
-  scale_fill_gradient(low = "blue", high = "red",
+  scale_fill_gradient(low = "#4c956c", high = "#fefee3",
                       name = "Adjusted\nP-value") +
   labs(y = "-Log10(Adjusted P-value)") +
   theme_classic() +
@@ -1225,23 +1597,23 @@ spe_br_sub <- spe_br[, spe_br$ClustSIGNAL %in% dcis_clusters]
 markers <- findMarkers(spe_br_sub, test.type = "t", 
                        groups = as.character(spe_br_sub$ClustSIGNAL))
 
-# cluster 9 plot
-sig_genes_9 <- rownames(markers[["9"]][markers[["9"]]$FDR < 0.05 & 
-                                         markers[["9"]]$summary.logFC > 0.2, ])
-go_enrich_9 <- enrichGO(gene = sig_genes_9,
+# cluster 1 plot
+sig_genes_1 <- rownames(markers[["1"]][markers[["1"]]$FDR < 0.05 & 
+                                         markers[["1"]]$summary.logFC > 0.2, ])
+go_enrich_1 <- enrichGO(gene = sig_genes_1,
                         OrgDb = org.Hs.eg.db,
                         keyType = "SYMBOL",
                         ont = "BP",
                         pAdjustMethod = "BH",
                         pvalueCutoff  = 0.05,
                         qvalueCutoff  = 0.05)
-ova9_plot <- ggplot(go_enrich_9[go_enrich_9$Count >= 5,],
+ova1_plot <- ggplot(go_enrich_1,
                     aes(x = reorder(Description, p.adjust, decreasing = T),
                         y = -log10(p.adjust), fill = p.adjust)) +
   geom_bar(stat = "identity") +
   geom_text(aes(label = Count), hjust = 0) +
   coord_flip() +
-  scale_fill_gradient(low = "blue", high = "red",
+  scale_fill_gradient(low = "#4c956c", high = "#fefee3",
                       name = "Adjusted\nP-value") +
   labs(y = "-Log10(Adjusted P-value)") +
   theme_classic() +
@@ -1251,24 +1623,25 @@ ova9_plot <- ggplot(go_enrich_9[go_enrich_9$Count >= 5,],
         legend.title = element_text(size = 14),
         legend.text = element_text(size = 12),
         legend.key.height = unit(0.3, "cm"))
+# No significant enrichment of pathways associated with >= 5 genes
 
-# cluster 12 plot
-sig_genes_12 <- rownames(markers[["12"]][markers[["12"]]$FDR < 0.05 & 
-                                           markers[["12"]]$summary.logFC > 0.2, ])
-go_enrich_12 <- enrichGO(gene = sig_genes_12,
-                         OrgDb = org.Hs.eg.db,
-                         keyType = "SYMBOL",
-                         ont = "BP",
-                         pAdjustMethod = "BH",
-                         pvalueCutoff  = 0.05,
-                         qvalueCutoff  = 0.05)
-ova12_plot <- ggplot(go_enrich_12[go_enrich_12$Count >= 5,],
-                     aes(x = reorder(Description, p.adjust, decreasing = T),
-                         y = -log10(p.adjust), fill = p.adjust)) +
+# cluster 7 plot
+sig_genes_7 <- rownames(markers[["7"]][markers[["7"]]$FDR < 0.05 & 
+                                         markers[["7"]]$summary.logFC > 0.2, ])
+go_enrich_7 <- enrichGO(gene = sig_genes_7,
+                        OrgDb = org.Hs.eg.db,
+                        keyType = "SYMBOL",
+                        ont = "BP",
+                        pAdjustMethod = "BH",
+                        pvalueCutoff  = 0.05,
+                        qvalueCutoff  = 0.05)
+ova7_plot <- ggplot(go_enrich_7,
+                    aes(x = reorder(Description, p.adjust, decreasing = T),
+                        y = -log10(p.adjust), fill = p.adjust)) +
   geom_bar(stat = "identity") +
   geom_text(aes(label = Count), hjust = 0) +
   coord_flip() +
-  scale_fill_gradient(low = "blue", high = "red",
+  scale_fill_gradient(low = "#4c956c", high = "#fefee3",
                       name = "Adjusted\nP-value") +
   labs(y = "-Log10(Adjusted P-value)") +
   theme_classic() +
@@ -1278,40 +1651,22 @@ ova12_plot <- ggplot(go_enrich_12[go_enrich_12$Count >= 5,],
         legend.title = element_text(size = 14),
         legend.text = element_text(size = 12),
         legend.key.height = unit(0.3, "cm"))
-
-# cluster 15 plot
-sig_genes_15 <- rownames(markers[["15"]][markers[["15"]]$FDR < 0.05 & 
-                                           markers[["15"]]$summary.logFC > 0.2, ])
-go_enrich_15 <- enrichGO(gene = sig_genes_15,
-                         OrgDb = org.Hs.eg.db,
-                         keyType = "SYMBOL",
-                         ont = "BP",
-                         pAdjustMethod = "BH",
-                         pvalueCutoff  = 0.05,
-                         qvalueCutoff  = 0.05)
-ova15_plot <- ggplot(go_enrich_15[go_enrich_15$Count >= 5,],
-                     aes(x = reorder(Description, p.adjust, decreasing = T),
-                         y = -log10(p.adjust), fill = p.adjust)) +
-  geom_bar(stat = "identity") +
-  geom_text(aes(label = Count), hjust = 0) +
-  coord_flip() +
-  scale_fill_gradient(low = "blue", high = "red",
-                      name = "Adjusted\nP-value") +
-  labs(y = "-Log10(Adjusted P-value)") +
-  theme_classic() +
-  theme(axis.text = element_text(size = 12),
-        axis.title.x = element_text(size = 14),
-        axis.title.y = element_blank(),
-        legend.title = element_text(size = 14),
-        legend.text = element_text(size = 12),
-        legend.key.height = unit(0.3, "cm"))
+# No significant enrichment of pathways associated with >= 5 genes
 ```
 
-# Suppl Fig. 19
+
+
+# Suppl Fig. 33
 
 ```{r}
 # reading spe object with ClustSIGNAL clusters
-spe_lc <- readRDS("./data_outputs/benchmarkOut/spe_lc_cSIGNAL.Rds")
+spe_lc <- readRDS("./data_outputs/benchmarkOut/spe_lc_cSIGNAL_batch.Rds")
+# adding spatial coordinates to reduced dimension slot for visualisation
+reducedDim(spe_lc, "spatial") <- spatialCoords(spe_lc)
+spe_lc$Run_Tissue_name <- 
+  factor(spe_lc$Run_name, 
+         levels = c("Lung5_Rep1", "Lung5_Rep2", "Lung5_Rep3", "Lung6", 
+                    "Lung9_Rep1", "Lung9_Rep2", "Lung12", "Lung13"))
 
 tumpor9_clusters <- c(7, 10)
 
@@ -1427,8 +1782,9 @@ markerPlot_tumor9 <- summary_data %>%
         plot.title = element_text(size = 14),
         legend.title = element_text(size = 12),
         legend.text = element_text(size = 10)) 
+```
 
-
+```{r}
 #### panels e - spatial plots od top markers genes of tumor 9 clusters
 
 # removing genes with more global expression
@@ -1632,7 +1988,9 @@ gene_plot <- annot_plot + clust_plot + wrap_plots(genes_plotList, nrow = 1) +
   plot_layout(widths = c(1, 1, 7))
 ```
 
-# Suppl Fig. 20
+
+
+# Suppl Fig. 34
 
 ```{r}
 #### function for calculating sample-level entropy metrics
