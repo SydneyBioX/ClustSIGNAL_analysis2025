@@ -209,14 +209,16 @@ smoothingFixed <- function(spe, nnCells, Ec_val, NN = 30, spread = 0.3,
             sd = spread)
     G_mat <- as(logcounts(spe), "sparseMatrix") # log normalised counts
     wt_val <- t(t(wts) / colSums(wts)) # scaled weight
-    # melt matrix and recreate as sparse matrix - for computational efficiency
-    wts_df <- cbind(reshape2::melt(t(nnCells))[, 2:3], 
-                    rep(wt_val, ncol(nnCells) * nrow(nnCells)))
-    colnames(wts_df) <- c("c", "ci", "wci")
-    wts_df$c <- as.integer(match(wts_df$c, colnames(spe)))
-    wts_df$ci <- as.integer(match(wts_df$ci, colnames(spe)))
-    W_mat <- sparseMatrix(i = wts_df$ci, j = wts_df$c,
-                          x = wts_df$wci)
+    
+    # Building a sparse weight matrix for all cells
+    col_idx <- rep(seq_len(ncol(spe)), each = NN + 1)
+    row_idx <- match(as.vector(t(nnCells)), colnames(spe))
+    x_val <- as.vector(wt_val)
+    W_mat <- sparseMatrix(i = row_idx,
+                          j = col_idx,
+                          x = x_val,
+                          dims = c(ncol(spe), ncol(spe)),
+                          dimnames = list(colnames(spe), colnames(spe)))
     message("Weights generated.")
     
     # perform fixed wights smoothing

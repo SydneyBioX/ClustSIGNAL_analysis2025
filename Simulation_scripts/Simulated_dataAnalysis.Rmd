@@ -156,7 +156,7 @@ Spatial data generated for four patterns - Patched, Gradient, Complex, Uniform.
 
 ```{r}
 # loading functions for label allocation to spatial coordinates
-source("./simulation_scripts/simulation_functions.R") 
+source("./Simulation_scripts/simulation_functions.R") 
 ```
 
 ```{r}
@@ -782,8 +782,9 @@ for (i in seq_len(nrow(test_params1))){ # for each parameters and dataset combin
     kernel_param <- as.character(test_params1[i, "kernel"]) # kernel type
     spread_param <- test_params1[i, "spread"] # kernel spread
     # run ClustSIGNAL using specific parameter combination
-    res <- clustSIGNAL(spe, dimRed = "PCA", samples = "sample_id", NN = NN_param, 
-                       kernel = kernel_param, spread = spread_param, outputs = "s")
+    res <- clustSIGNAL(spe, dimRed_init = "PCA", samples = "sample_id", 
+                       NN = NN_param, kernel = kernel_param, 
+                       spread = spread_param, outputs = "s")
     spe_final <- res$spe_final # get output spe object containing results
     ari_param1_df <- rbind(
         ari_param1_df, 
@@ -839,9 +840,9 @@ for (i in seq_len(nrow(test_params2))){ # for each parameters and dataset combin
     k_param <- test_params2[i, "k_centroids"] # k centroids value
     clust_param <- as.character(test_params2[i, "clusteringMethod"]) # clustering method 
     # run ClustSIGNAL using specific parameter combination
-    res <- clustSIGNAL(spe, dimRed = "PCA", samples = "sample_id", NN = NN_param, 
-                       kernel = kernel_param, spread = spread_param, 
-                       sort = sort_param, outputs = "s",
+    res <- clustSIGNAL(spe, dimRed_init = "PCA", samples = "sample_id", 
+                       NN = NN_param, kernel = kernel_param, 
+                       spread = spread_param, sort = sort_param, outputs = "s",
                        clustParams = list(clust_c = 0, subclust_c = 0, 
                                           iter.max = 30, k = k_param, 
                                           cluster.fun = clust_param))
@@ -873,6 +874,7 @@ saveRDS(ari_param2_df,
 #   adaptive smoothing - ClustSIGNAL
 #   no smoothing - Smooth0_k, initial clusters (initCluster) from ClustSIGNAL
 #   complete smoothing - Smooth100
+#   fixed smoothing - SmoothFixed
 # iterations: 20 per combination of pattern and smoothing scenario
 
 # loading functions for running various smoothing scenarios
@@ -888,13 +890,14 @@ iters <- expand.grid(seq(1, 20), c("speP", "speG", "speU", "speC"))
 colnames(iters) <- c("Run", "Pattern")
 
 set.seed(2025)
-ari_iter_df <- data.frame(matrix(nrow = 0, ncol = 11))
+ari_iter_df <- data.frame(matrix(nrow = 0, ncol = 14))
 for (i in seq_len(nrow(iters))) { # for each pattern run 
     run_num <- iters[i, "Run"] # iteration number
     spe <- get(as.character(iters[i, "Pattern"])) # get spe object
     
     # run ClustSIGNAL
-    res <- clustSIGNAL(spe, dimRed_init = "PCA", samples = "sample_id", outputs = "a")
+    res <- clustSIGNAL(spe, dimRed_init = "PCA", samples = "sample_id", 
+                       outputs = "a")
     
     # run complete smoothing on ClustSIGNAL output spe object to add new result
     res[["spe_final"]] <- smoothing100(res$spe_final, res$neighbours)
@@ -917,17 +920,20 @@ for (i in seq_len(nrow(iters))) { # for each pattern run
             ari_Smooth0 = ARI(spe$CellType, spe$initCluster), 
             ari_Smooth0_k = ARI(spe$CellType, spe$reClust0),
             ari_Smooth100 = ARI(spe$CellType, spe$reClust100),
+            ari_SmoothFixed = ARI(spe$CellType, spe$reClustFixed),
             Annotations = length(unique(spe$CellType)),
             clusts_ClustSIGNAL = length(unique(spe$ClustSIGNAL)),
             clusts_Smooth0 = length(unique(spe$initCluster)), 
             clusts_Smooth0_k = length(unique(spe$reClust0)),
-            clusts_Smooth100 = length(unique(spe$reClust100))))
+            clusts_Smooth100 = length(unique(spe$reClust100)),
+            clusts_SmoothFixed = length(unique(spe$reClustFixed))))
     print(paste("Run", i, "complete."))
 }
 ari_iter_df$ari_ClustSIGNAL <- as.numeric(ari_iter_df$ari_ClustSIGNAL)
 ari_iter_df$ari_Smooth0 <- as.numeric(ari_iter_df$ari_Smooth0)
 ari_iter_df$ari_Smooth0_k <- as.numeric(ari_iter_df$ari_Smooth0_k)
 ari_iter_df$ari_Smooth100 <- as.numeric(ari_iter_df$ari_Smooth100)
+ari_iter_df$ari_SmoothFixed <- as.numeric(ari_iter_df$ari_SmoothFixed)
 ari_iter_df <- ari_iter_df %>% arrange(Pattern)
 saveRDS(ari_iter_df, 
         file = "./data_outputs/simDataOut/ari_smoothBench_iter20.Rds")
@@ -938,15 +944,16 @@ saveRDS(ari_iter_df,
 ```{r}
 #### Analysis design ####
 # patterns tested: Patched, Gradient, Complex, Uniform
-# iterations: 20
 # smoothing scenarios:
 #   adaptive smoothing - ClustSIGNAL
 #   no smoothing - Smooth0_k, initial clusters (initCluster) from ClustSIGNAL
 #   complete smoothing - Smooth100
+#   fixed smoothing - SmoothFixed
 # sparsity proportions: 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1
+# iterations: 20 per combination of pattern and smoothing scenario
 
 # loading functions for running various smoothing scenarios
-source("./simulation_scripts/simulation_functions.R") 
+source("./Simulation_scripts/simulation_functions.R") 
 
 # reading simulated data containing segmentation error assays
 speP <- readRDS("./data_outputs/simDataOut/speP_downSamp.Rds")
@@ -960,16 +967,101 @@ colnames(sparse_tests) <- c("Run", "Pattern", "Assay")
 dim(sparse_tests)
 
 set.seed(2025)
-ari_dsamp_df <- data.frame(matrix(nrow = 0, ncol = 13))
+ari_dsamp_df <- data.frame(matrix(nrow = 0, ncol = 15))
 for (i in seq_len(nrow(sparse_tests))) { # for each pattern and assay combination
-    run_num <- sparse_tests[i, "Run"] # iteration
-    spe <- get(as.character(sparse_tests[i, "Pattern"])) # get spe object
-    assay <- as.character(sparse_tests[i, "Assay"]) # sparse assay
+  run_num <- sparse_tests[i, "Run"] # iteration
+  spe <- get(as.character(sparse_tests[i, "Pattern"])) # get spe object
+  assay <- as.character(sparse_tests[i, "Assay"]) # sparse assay
+  spe <- logNormCounts(spe, assay.type = assay) # log normalise raw counts
+  spe <- runPCA(spe) # dimension reduction
+  spe$CellType <- factor(spe$CellType)
+  
+  # run ClustSIGNAL
+  res <- clustSIGNAL(spe, dimRed_init = "PCA", samples = "sample_id", 
+                     outputs = "a")
+  
+  # run complete smoothing on ClustSIGNAL output spe object to add new result
+  res[["spe_final"]] <- smoothing100(res$spe_final, res$neighbours)
+  
+  n_ct <- length(unique(res$spe_final$ClustSIGNAL)) # ClustSIGNAL cluster number
+  # run no smoothing on complete smoothing output spe object to add new result
+  res[["spe_final"]] <- smoothing0(res$spe_final, k = n_ct)
+  
+  Ec_val <- mean(res$spe_final$entropy) # mean entropy of sample
+  # run fixed weights smoothing on no smoothing output spe object to add new result
+  res[["spe_final"]] <- smoothingFixed(res$spe_final, res$neighbours, Ec_val)
+  
+  spe <- res$spe_final # get output spe object containing all results
+  ari_dsamp_df <- rbind(
+    ari_dsamp_df, 
+    data.frame(Pattern = unique(spe$Pattern), 
+               Run = run_num, 
+               Assay = assay,
+               SparsityProp = 
+                 1 - as.numeric(gsub(assay, pattern = "SparsePropTo", 
+                                     replacement = "")),
+               ari_ClustSIGNAL = ARI(spe$CellType, spe$ClustSIGNAL),
+               ari_Smooth0 = ARI(spe$CellType, spe$initCluster), 
+               ari_Smooth0_k = ARI(spe$CellType, spe$reClust0),
+               ari_Smooth100 = ARI(spe$CellType, spe$reClust100),
+               ari_SmoothFixed = ARI(spe$CellType, spe$reClustFixed),
+               Annotations = length(unique(spe$CellType)),
+               clusts_ClustSIGNAL = length(unique(spe$ClustSIGNAL)),
+               clusts_Smooth0 = length(unique(spe$initCluster)), 
+               clusts_Smooth0_k = length(unique(spe$reClust0)),
+               clusts_Smooth100 = length(unique(spe$reClust100)),
+               clusts_SmoothFixed = length(unique(spe$reClustFixed))))
+  print(paste("Run", i, "complete."))
+}
+ari_dsamp_df$ari_ClustSIGNAL <- as.numeric(ari_dsamp_df$ari_ClustSIGNAL)
+ari_dsamp_df$ari_Smooth0 <- as.numeric(ari_dsamp_df$ari_Smooth0)
+ari_dsamp_df$ari_Smooth0_k <- as.numeric(ari_dsamp_df$ari_Smooth0_k)
+ari_dsamp_df$ari_Smooth100 <- as.numeric(ari_dsamp_df$ari_Smooth100)
+ari_dsamp_df$ari_SmoothFixed <- as.numeric(ari_dsamp_df$ari_SmoothFixed)
+ari_dsamp_df <- ari_dsamp_df %>% arrange(Pattern)
+saveRDS(ari_dsamp_df, 
+        file = "./data_outputs/simDataOut/ari_sparsityRuns_iter20.Rds")
+```
+
+## Segmentation error testing
+
+```{r}
+#### Analysis design ####
+# patterns tested: Patched, Gradient, Complex, Uniform
+# smoothing scenarios:
+#   adaptive smoothing - ClustSIGNAL
+#   no smoothing - Smooth0_k, initial clusters (initCluster) from ClustSIGNAL
+#   complete smoothing - Smooth100
+#   fixed smoothing - SmoothFixed
+# segmentation error proportions: 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1
+# iterations: 20 per combination of pattern and smoothing scenario
+
+# loading functions for running various smoothing scenarios
+source("./Simulation_scripts/simulation_functions.R") 
+
+# reading simulated data containing segmentation error assays
+speP <- readRDS("./data_outputs/simDataOut/speP_segErr.Rds")
+speG <- readRDS("./data_outputs/simDataOut/speG_segErr.Rds")
+speC <- readRDS("./data_outputs/simDataOut/speC_segErr.Rds")
+speU <- readRDS("./data_outputs/simDataOut/speU_segErr.Rds")
+
+seg_tests <- expand.grid(seq(1, 20), c("speP", "speG", "speU", "speC"),
+                         paste0("SegErrProp", seq(1, 0.1, by = -0.1)))
+colnames(seg_tests) <- c("Run", "Pattern", "Assay")
+dim(seg_tests)
+
+set.seed(2025)
+ari_seg_df <- data.frame(matrix(nrow = 0, ncol = 15))
+for (i in seq_len(nrow(seg_tests))) { # for each pattern and assay combination 
+    run_num <- seg_tests[i, "Run"] # iteration
+    spe <- get(as.character(seg_tests[i, "Pattern"])) # get spe object
+    assay <- as.character(seg_tests[i, "Assay"]) # segmentation error assay
     spe <- logNormCounts(spe, assay.type = assay) # log normalise raw counts
     spe <- runPCA(spe) # dimension reduction
+    spe$CellType <- factor(spe$CellType)
     
-    # run ClustSIGNAL
-    res <- clustSIGNAL(spe, dimRed = "PCA", samples = "sample_id", 
+    # reun ClustSIGNAL
+    res <- clustSIGNAL(spe, dimRed_init = "PCA", samples = "sample_id", 
                        outputs = "a")
     
     # run complete smoothing on ClustSIGNAL output spe object to add new result
@@ -984,79 +1076,6 @@ for (i in seq_len(nrow(sparse_tests))) { # for each pattern and assay combinatio
     res[["spe_final"]] <- smoothingFixed(res$spe_final, res$neighbours, Ec_val)
     
     spe <- res$spe_final # get output spe object containing all results
-    ari_dsamp_df <- rbind(
-        ari_dsamp_df, 
-        data.frame(Pattern = unique(spe$Pattern), 
-                   Run = run_num, 
-                   Assay = assay,
-                   SparsityProp = 1 - as.numeric(gsub(assay, pattern = "SparsePropTo", 
-                                                      replacement = "")),
-                   ari_ClustSIGNAL = ARI(spe$CellType, spe$ClustSIGNAL),
-                   ari_Smooth0 = ARI(spe$CellType, spe$initCluster), 
-                   ari_Smooth0_k = ARI(spe$CellType, spe$reClust0),
-                   ari_Smooth100 = ARI(spe$CellType, spe$reClust100),
-                   Annotations = length(unique(spe$CellType)),
-                   clusts_ClustSIGNAL = length(unique(spe$ClustSIGNAL)),
-                   clusts_Smooth0 = length(unique(spe$initCluster)), 
-                   clusts_Smooth0_k = length(unique(spe$reClust0)),
-                   clusts_Smooth100 = length(unique(spe$reClust100))))
-    print(paste("Run", i, "complete."))
-}
-ari_dsamp_df$ari_ClustSIGNAL <- as.numeric(ari_dsamp_df$ari_ClustSIGNAL)
-ari_dsamp_df$ari_Smooth0 <- as.numeric(ari_dsamp_df$ari_Smooth0)
-ari_dsamp_df$ari_Smooth0_k <- as.numeric(ari_dsamp_df$ari_Smooth0_k)
-ari_dsamp_df$ari_Smooth100 <- as.numeric(ari_dsamp_df$ari_Smooth100)
-ari_dsamp_df <- ari_dsamp_df %>% arrange(Pattern)
-saveRDS(ari_dsamp_df, 
-        file = "./data_outputs/simDataOut/ari_sparsityRuns_iter20.Rds")
-```
-
-## Segmentation error testing
-
-```{r}
-#### Analysis design ####
-# patterns tested: Patched, Gradient, Complex, Uniform
-# iterations: 20
-# smoothing scenarios:
-#   adaptive smoothing - ClustSIGNAL
-#   no smoothing - Smooth0_k, initial clusters (initCluster) from ClustSIGNAL
-#   complete smoothing - Smooth100
-# segmentation error proportions: 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1
-
-# loading functions for running various smoothing scenarios
-source("./simulation_scripts/simulation_functions.R") 
-
-# reading simulated data containing segmentation error assays
-speP <- readRDS("./data_outputs/simDataOut/speP_segErr.Rds")
-speG <- readRDS("./data_outputs/simDataOut/speG_segErr.Rds")
-speC <- readRDS("./data_outputs/simDataOut/speC_segErr.Rds")
-speU <- readRDS("./data_outputs/simDataOut/speU_segErr.Rds")
-
-seg_tests <- expand.grid(seq(1, 20), c("speP", "speG", "speU", "speC"),
-                         paste0("SegErrProp", seq(1, 0.1, by = -0.1)))
-colnames(seg_tests) <- c("Run", "Pattern", "Assay")
-dim(seg_tests)
-
-set.seed(2025)
-ari_seg_df <- data.frame(matrix(nrow = 0, ncol = 13))
-for (i in seq_len(nrow(seg_tests))) { # for each pattern and assay combination 
-    run_num <- seg_tests[i, "Run"] # iteration
-    spe <- get(as.character(seg_tests[i, "Pattern"])) # get spe object
-    assay <- as.character(seg_tests[i, "Assay"]) # segmentation error assay
-    spe <- logNormCounts(spe, assay.type = assay) # log normalise raw counts
-    spe <- runPCA(spe) # dimension reduction
-    
-    # reun ClustSIGNAL
-    res <- clustSIGNAL(spe, dimRed = "PCA", samples = "sample_id", outputs = "a")
-    
-    # run complete smoothing on ClustSIGNAL output spe object to add new result
-    res[["spe_final"]] <- smoothing100(res$spe_final, res$neighbours)
-    
-    n_ct <- length(unique(res$spe_final$ClustSIGNAL)) # ClustSIGNAL cluster number
-    # run no smoothing on complete smoothing output spe object to add new result
-    res[["spe_final"]] <- smoothing0(res$spe_final, k = n_ct)
-    
-    spe <- res$spe_final # get output spe object containing all results
     ari_seg_df <- rbind(
         ari_seg_df, 
         data.frame(Pattern = unique(spe$Pattern), 
@@ -1068,17 +1087,20 @@ for (i in seq_len(nrow(seg_tests))) { # for each pattern and assay combination
                    ari_Smooth0 = ARI(spe$CellType, spe$initCluster),
                    ari_Smooth0_k = ARI(spe$CellType, spe$reClust0),
                    ari_Smooth100 = ARI(spe$CellType, spe$reClust100),
+                   ari_SmoothFixed = ARI(spe$CellType, spe$reClustFixed),
                    Annotations = length(unique(spe$CellType)),
                    clusts_ClustSIGNAL = length(unique(spe$ClustSIGNAL)),
                    clusts_Smooth0 = length(unique(spe$initCluster)), 
                    clusts_Smooth0_k = length(unique(spe$reClust0)),
-                   clusts_Smooth100 = length(unique(spe$reClust100))))
+                   clusts_Smooth100 = length(unique(spe$reClust100)),
+                   clusts_SmoothFixed = length(unique(spe$reClustFixed))))
     print(paste("Run", i, "complete."))
 }
 ari_seg_df$ari_ClustSIGNAL <- as.numeric(ari_seg_df$ari_ClustSIGNAL)
 ari_seg_df$ari_Smooth0 <- as.numeric(ari_seg_df$ari_Smooth0)
 ari_seg_df$ari_Smooth0_k <- as.numeric(ari_seg_df$ari_Smooth0_k)
 ari_seg_df$ari_Smooth100 <- as.numeric(ari_seg_df$ari_Smooth100)
+ari_seg_df$ari_SmoothFixed <- as.numeric(ari_seg_df$ari_SmoothFixed)
 ari_seg_df <- ari_seg_df %>% arrange(Pattern)
 saveRDS(ari_seg_df, 
         file = "./data_outputs/simDataOut/ari_segErrorRuns_iter20.Rds")
@@ -1096,7 +1118,7 @@ saveRDS(ari_seg_df,
 #   Centroid-based clustering - mbkmeans
 
 # loading functions for running various clustering methods
-source("./simulation_scripts/simulation_functions.R") 
+source("./Simulation_scripts/simulation_functions.R") 
 
 # reading simulated data
 speP <- readRDS("./data_outputs/simDataOut/speP.Rds")
